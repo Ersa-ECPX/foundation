@@ -245,7 +245,7 @@
   <interface name="org.ersa.Foundation1.Boot">
     <!--
       State of the current boot. Keys: efi (b: booted through systemd-boot), running_slot (s), running_version (s),
-      running_device (s), selected_entry (s), default_entry (s), tries_left (i, -1 when blessed),
+      running_device (s), slots (b: the disk has A/B root slots; false on a device with one system image), selected_entry (s), default_entry (s), tries_left (i, -1 when blessed),
       tries_done (i), assessment (s: good, pending or unknown).
     -->
     <method name="GetBootState">

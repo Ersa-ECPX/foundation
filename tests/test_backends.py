@@ -223,6 +223,15 @@ class SlotDiscoveryTests(unittest.TestCase):
         self.assertEqual((state["running_slot"], state["running_version"]), ("a", "0.2.0"))
         self.assertEqual(state["assessment"], "unknown")
 
+    def test_a_device_without_slots_still_reports_its_version(self):
+        open(self.system.paths["mountinfo"], "w").close()           # no root filesystem to find: discovery is unavailable
+        with open(self.system.paths["os_release"], "a") as handle:
+            handle.write("IMAGE_VERSION=0.1.2\n")
+        shutil.rmtree(self.system.paths["efivars"])
+        state = slots.boot_state(self.system.paths)
+        self.assertEqual((state["slots"], state["running_slot"], state["efi"]), (False, "", False))
+        self.assertEqual(state["running_version"], "0.1.2")
+
     def test_assessment_pending_and_good(self):
         self.system.uki("0.2.0", tries=2)
         self.system.efivar("LoaderEntrySelected", "ecp_0.2.0+2.efi")

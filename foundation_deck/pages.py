@@ -145,7 +145,7 @@ class Overview(Page):
         self.facts = {}
 
         def state(value):
-            self.version_label.set_label(value.get("running_version") or "?")
+            self.version_label.set_label(value.get("running_version") or "\u2014")
             self.slot_label.set_label(model.running_subtitle(value))
             style, text = model.assessment(value)
             for css in ("good", "pending", "unknown"):

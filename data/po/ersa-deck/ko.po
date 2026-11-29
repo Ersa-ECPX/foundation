@@ -42,7 +42,7 @@ msgstr "첫 로그인 후: 공급자가 설정되어 있으면 Ersa ID 로그인
 msgid "ersa-deck: no display is available"
 msgstr "ersa-deck: 사용할 수 있는 디스플레이가 없습니다"
 
-#: foundation_deck/app.py:63 foundation_deck/model.py:106
+#: foundation_deck/app.py:63 foundation_deck/model.py:108
 msgid "Overview"
 msgstr "개요"
 
@@ -50,7 +50,7 @@ msgstr "개요"
 msgid "Restart…"
 msgstr "다시 시작…"
 
-#: foundation_deck/app.py:70 foundation_deck/model.py:113
+#: foundation_deck/app.py:70 foundation_deck/model.py:115
 msgid "Boot Slots"
 msgstr "부팅 슬롯"
 
@@ -90,7 +90,7 @@ msgstr "{product} 관리 창"
 msgid "Working"
 msgstr "작업 중"
 
-#: foundation_deck/app.py:236 foundation_deck/model.py:432
+#: foundation_deck/app.py:236 foundation_deck/model.py:434
 msgid "Done"
 msgstr "완료"
 
@@ -106,195 +106,195 @@ msgstr "파일을 열 수 없습니다: {reason}"
 msgid "Deck cannot start"
 msgstr "Deck을 시작할 수 없습니다"
 
-#: foundation_deck/model.py:402 foundation_deck/model.py:108
+#: foundation_deck/model.py:404 foundation_deck/model.py:110
 msgid "Updates"
 msgstr "업데이트"
 
-#: foundation_deck/model.py:402 foundation_deck/model.py:113
+#: foundation_deck/model.py:404 foundation_deck/model.py:115
 msgid "System"
 msgstr "시스템"
 
-#: foundation_deck/model.py:402
+#: foundation_deck/model.py:404
 msgid "Applications"
 msgstr "애플리케이션"
 
-#: foundation_deck/model.py:417
+#: foundation_deck/model.py:419
 msgid "Installed a system update"
 msgstr "시스템 업데이트를 설치했습니다"
 
-#: foundation_deck/model.py:417
+#: foundation_deck/model.py:419
 msgid "Installed the newest system update"
 msgstr "최신 시스템 업데이트를 설치했습니다"
 
-#: foundation_deck/model.py:418
+#: foundation_deck/model.py:420
 msgid "Changed which system starts"
 msgstr "시작할 시스템을 변경했습니다"
 
-#: foundation_deck/model.py:418
+#: foundation_deck/model.py:420
 msgid "Chose the next start"
 msgstr "다음 시작을 선택했습니다"
 
-#: foundation_deck/model.py:419
+#: foundation_deck/model.py:421
 msgid "Emptied a slot"
 msgstr "슬롯을 비웠습니다"
 
-#: foundation_deck/model.py:419
+#: foundation_deck/model.py:421
 msgid "Changed the boot splash"
 msgstr "부팅 스플래시를 변경했습니다"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Installed an application"
 msgstr "애플리케이션을 설치했습니다"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Removed an application"
 msgstr "애플리케이션을 제거했습니다"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Updated applications"
 msgstr "애플리케이션을 업데이트했습니다"
 
-#: foundation_deck/model.py:421
+#: foundation_deck/model.py:423
 msgid "Set up the application source"
 msgstr "애플리케이션 소스를 설정했습니다"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Installed an extension"
 msgstr "확장 기능을 설치했습니다"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Removed an extension"
 msgstr "확장 기능을 제거했습니다"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Checked extensions"
 msgstr "확장 기능을 확인했습니다"
 
-#: foundation_deck/model.py:423
+#: foundation_deck/model.py:425
 msgid "Added packages to a bundle"
 msgstr "번들에 패키지를 추가했습니다"
 
-#: foundation_deck/model.py:423
+#: foundation_deck/model.py:425
 msgid "Installed a bundle"
 msgstr "번들을 설치했습니다"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Removed a bundle"
 msgstr "번들을 제거했습니다"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Updated bundles"
 msgstr "번들을 업데이트했습니다"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Rebuilt bundles"
 msgstr "번들을 다시 빌드했습니다"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Changed a repository"
 msgstr "저장소를 변경했습니다"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Added a repository"
 msgstr "저장소를 추가했습니다"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Removed a repository"
 msgstr "저장소를 제거했습니다"
 
-#: foundation_deck/model.py:426
+#: foundation_deck/model.py:428
 msgid "Refreshed repositories"
 msgstr "저장소를 새로 고쳤습니다"
 
-#: foundation_deck/model.py:426
+#: foundation_deck/model.py:428
 msgid "Changed remote access"
 msgstr "원격 접속을 변경했습니다"
 
-#: foundation_deck/model.py:427
+#: foundation_deck/model.py:429
 msgid "Added an SSH key"
 msgstr "SSH 키를 추가했습니다"
 
-#: foundation_deck/model.py:427
+#: foundation_deck/model.py:429
 msgid "Removed an SSH key"
 msgstr "SSH 키를 제거했습니다"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Installed the system on a disk"
 msgstr "시스템을 디스크에 설치했습니다"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Merged extensions"
 msgstr "확장 기능을 병합했습니다"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Unmerged extensions"
 msgstr "확장 기능 병합을 해제했습니다"
 
-#: foundation_deck/model.py:429
+#: foundation_deck/model.py:431
 msgid "Refreshed extensions"
 msgstr "확장 기능을 새로 고쳤습니다"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Failed"
 msgstr "실패"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Cancelled"
 msgstr "취소됨"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Running"
 msgstr "실행 중"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Waiting"
 msgstr "대기 중"
 
-#: foundation_deck/model.py:519 foundation_deck/model.py:208
+#: foundation_deck/model.py:521 foundation_deck/model.py:210
 msgid "Check to see whether an update is available."
 msgstr "사용 가능한 업데이트가 있는지 확인합니다."
 
-#: foundation_deck/model.py:520
+#: foundation_deck/model.py:522
 msgid "Your Ersa ID account on this computer."
 msgstr "이 컴퓨터의 Ersa ID 계정입니다."
 
-#: foundation_deck/model.py:521
+#: foundation_deck/model.py:523
 msgid "System-level software such as codecs and tools."
 msgstr "코덱과 도구 같은 시스템 수준 소프트웨어입니다."
 
-#: foundation_deck/model.py:522
+#: foundation_deck/model.py:524
 msgid "Where the packages for bundles come from."
 msgstr "번들의 패키지를 가져오는 곳입니다."
 
-#: foundation_deck/model.py:523
+#: foundation_deck/model.py:525
 msgid "Where applications come from."
 msgstr "애플리케이션을 가져오는 곳입니다."
 
-#: foundation_deck/model.py:524
+#: foundation_deck/model.py:526
 msgid "Everything the system image contains."
 msgstr "시스템 이미지에 포함된 모든 것입니다."
 
-#: foundation_deck/model.py:525
+#: foundation_deck/model.py:527
 msgid "The two system copies, so an update can fall back."
 msgstr "업데이트 후 되돌릴 수 있도록 둔 두 개의 시스템 사본입니다."
 
-#: foundation_deck/model.py:526
+#: foundation_deck/model.py:528
 msgid "Whether your files are protected if someone takes the disk."
 msgstr ""
 
-#: foundation_deck/model.py:527
+#: foundation_deck/model.py:529
 msgid "How the computer starts up."
 msgstr "컴퓨터가 시작되는 방식입니다."
 
-#: foundation_deck/model.py:528
+#: foundation_deck/model.py:530
 msgid "Sign in from another computer."
 msgstr "다른 컴퓨터에서 로그인합니다."
 
-#: foundation_deck/model.py:529
+#: foundation_deck/model.py:531
 msgid "Every setting, with what it does."
 msgstr "모든 설정과 그 기능입니다."
 
-#: foundation_deck/model.py:530
+#: foundation_deck/model.py:532
 msgid "What the system did, and how it went."
 msgstr "시스템이 수행한 작업과 그 결과입니다."
 
@@ -307,134 +307,138 @@ msgid "Version unknown"
 msgstr "버전을 알 수 없음"
 
 #: foundation_deck/model.py:39
+msgid "This device has one system image and no update slots"
+msgstr ""
+
+#: foundation_deck/model.py:41
 msgid "The running slot is unknown"
 msgstr "실행 중인 슬롯을 알 수 없습니다"
 
-#: foundation_deck/model.py:49
+#: foundation_deck/model.py:51
 msgid "Not checked"
 msgstr "확인하지 않음"
 
-#: foundation_deck/model.py:57
+#: foundation_deck/model.py:59
 msgid "An update is installed. Restart to start using it."
 msgstr "업데이트가 설치되었습니다. 다시 시작하면 사용할 수 있습니다."
 
-#: foundation_deck/model.py:75
+#: foundation_deck/model.py:77
 msgid "The administrator's password was not given, so nothing was changed."
 msgstr "관리자 암호가 입력되지 않아 아무것도 변경되지 않았습니다."
 
-#: foundation_deck/model.py:77
+#: foundation_deck/model.py:79
 msgid "Another change is in progress. Try again when it has finished."
 msgstr "다른 변경이 진행 중입니다. 완료된 후에 다시 시도하세요."
 
-#: foundation_deck/model.py:79
+#: foundation_deck/model.py:81
 msgid "This is not available on this system."
 msgstr "이 시스템에서는 사용할 수 없습니다."
 
-#: foundation_deck/model.py:80
+#: foundation_deck/model.py:82
 msgid "That did not work."
 msgstr "작동하지 않았습니다."
 
-#: foundation_deck/model.py:101
+#: foundation_deck/model.py:103
 msgid "The failed version stays in its slot until the next update replaces it."
 msgstr "실패한 버전은 다음 업데이트가 교체할 때까지 해당 슬롯에 남아 있습니다."
 
-#: foundation_deck/model.py:107
+#: foundation_deck/model.py:109
 msgid "Account"
 msgstr "계정"
 
-#: foundation_deck/model.py:108
+#: foundation_deck/model.py:110
 msgid "Software"
 msgstr "소프트웨어"
 
-#: foundation_deck/model.py:118
+#: foundation_deck/model.py:120
 msgid "History"
 msgstr "기록"
 
-#: foundation_deck/model.py:163
+#: foundation_deck/model.py:165
 msgid "Every restart starts that system until you choose another. A failed start is not rolled back automatically."
 msgstr "다른 시스템을 선택할 때까지 다시 시작할 때마다 그 시스템이 시작됩니다. 시작에 실패해도 자동으로 되돌리지 않습니다."
 
-#: foundation_deck/model.py:213
+#: foundation_deck/model.py:215
 msgid "Installing the update"
 msgstr ""
 
-#: foundation_deck/model.py:227
+#: foundation_deck/model.py:229
 msgid "never reported"
 msgstr ""
 
-#: foundation_deck/model.py:230 foundation_deck/model.py:328
+#: foundation_deck/model.py:232 foundation_deck/model.py:330
 msgid "just now"
 msgstr "방금"
 
-#: foundation_deck/model.py:270 foundation_deck/model.py:268
+#: foundation_deck/model.py:272 foundation_deck/model.py:270
 msgid "Not linked"
 msgstr ""
 
-#: foundation_deck/model.py:271 foundation_deck/pages.py:1191
+#: foundation_deck/model.py:273 foundation_deck/pages.py:1191
 msgid "Sign in to link this computer to your account."
 msgstr "로그인하여 이 컴퓨터를 계정에 연결하세요."
 
-#: foundation_deck/model.py:296
+#: foundation_deck/model.py:298
 msgid "This computer did not start through UEFI, so the boot splash cannot follow this choice."
 msgstr "이 컴퓨터는 UEFI로 시작하지 않았으므로 부팅 스플래시가 이 선택을 따를 수 없습니다."
 
-#: foundation_deck/model.py:339
+#: foundation_deck/model.py:341
 msgid "Give the repository a name."
 msgstr "저장소 이름을 입력하세요."
 
-#: foundation_deck/model.py:341 foundation_deck/model.py:551
+#: foundation_deck/model.py:343 foundation_deck/model.py:553
 msgid "The address must start with https://."
 msgstr "주소는 https://로 시작해야 합니다."
 
-#: foundation_deck/model.py:343
+#: foundation_deck/model.py:345
 msgid "Paste the repository's public signing key."
 msgstr "저장소의 공개 서명 키를 붙여 넣으세요."
 
-#: foundation_deck/model.py:360
+#: foundation_deck/model.py:362
 msgid "On"
 msgstr "켬"
 
-#: foundation_deck/model.py:385
+#: foundation_deck/model.py:387
 msgid "Give the user name."
 msgstr "사용자 이름을 입력하세요."
 
-#: foundation_deck/model.py:388
+#: foundation_deck/model.py:390
 msgid "Paste a public key (a line starting with ssh-ed25519, ssh-rsa and so on)."
 msgstr "공개 키(ssh-ed25519, ssh-rsa 등으로 시작하는 한 줄)를 붙여 넣으세요."
 
-#: foundation_deck/model.py:452
+#: foundation_deck/model.py:454
 msgid "this file"
 msgstr "이 파일"
 
-#: foundation_deck/model.py:470 foundation_deck/model.py:64
+#: foundation_deck/model.py:472 foundation_deck/model.py:66
 msgid "Choose a file."
 msgstr "파일을 선택하세요."
 
-#: foundation_deck/model.py:472
+#: foundation_deck/model.py:474
 msgid "That does not look like an RPM package."
 msgstr "RPM 패키지가 아닌 것 같습니다."
 
-#: foundation_deck/model.py:494
+#: foundation_deck/model.py:496
 msgid "This computer unlocks them by itself when it starts. Another computer, or a system nobody signed, cannot."
 msgstr ""
 
-#: foundation_deck/model.py:514
+#: foundation_deck/model.py:516
 msgid "Your files are encrypted"
 msgstr ""
 
-#: foundation_deck/model.py:549
+#: foundation_deck/model.py:551
 msgid "Give the source a short name: letters, digits, dots, dashes."
 msgstr "소스의 짧은 이름을 입력하세요(영문자, 숫자, 점, 대시)."
 
-#: foundation_deck/model.py:553
+#: foundation_deck/model.py:555
 msgid "Paste the source's public signing key (an address that is not a .flatpakrepo file needs one)."
 msgstr "소스의 공개 서명 키를 붙여 넣으세요(.flatpakrepo 파일이 아닌 주소에는 필요합니다)."
 
-#: foundation_deck/model.py:570
+#: foundation_deck/model.py:572
 msgid "Applications from it are installed for everyone and run with the permissions they ask for. Check the fingerprint with the publisher."
 msgstr "이 소스의 애플리케이션은 모든 사용자를 위해 설치되며 요청한 권한으로 실행됩니다. 게시자에게 지문을 확인하세요."
 
-#: foundation_deck/model.py:588
+#: foundation_deck/model.py:590
 msgid "Signed in"
 msgstr "로그인됨"
 
@@ -454,291 +458,291 @@ msgstr "실행 중"
 msgid "starts by default"
 msgstr "기본으로 시작"
 
-#: foundation_deck/model.py:46
+#: foundation_deck/model.py:48
 msgid "This start was confirmed good"
 msgstr "이번 시작은 정상으로 확인되었습니다"
 
-#: foundation_deck/model.py:66
+#: foundation_deck/model.py:68
 msgid "That file does not exist."
 msgstr "해당 파일이 없습니다."
 
-#: foundation_deck/model.py:68
+#: foundation_deck/model.py:70
 msgid "That does not look like an update archive (.tar.zst)."
 msgstr "업데이트 아카이브(.tar.zst)가 아닌 것 같습니다."
 
-#: foundation_deck/model.py:153
+#: foundation_deck/model.py:155
 msgid "Start Once"
 msgstr "한 번만 시작"
 
-#: foundation_deck/model.py:153
+#: foundation_deck/model.py:155
 msgid "Always Start"
 msgstr "항상 시작"
 
-#: foundation_deck/model.py:161
+#: foundation_deck/model.py:163
 msgid "The next restart starts that system. The one after goes back to the usual choice."
 msgstr "다음에 다시 시작하면 그 시스템이 시작됩니다. 그다음부터는 평소 선택으로 돌아갑니다."
 
-#: foundation_deck/model.py:176 foundation_deck/model.py:186
+#: foundation_deck/model.py:178 foundation_deck/model.py:188
 msgid "turned off"
 msgstr "꺼짐"
 
-#: foundation_deck/model.py:183
+#: foundation_deck/model.py:185
 msgid "version unknown"
 msgstr "버전을 알 수 없음"
 
-#: foundation_deck/model.py:263
+#: foundation_deck/model.py:265
 msgid "Reporting is turned off."
 msgstr ""
 
-#: foundation_deck/model.py:265
+#: foundation_deck/model.py:267
 msgid "Linked to your account"
 msgstr ""
 
-#: foundation_deck/model.py:269
+#: foundation_deck/model.py:271
 msgid "Link this computer so it shows in your Ersa ID account."
 msgstr ""
 
-#: foundation_deck/model.py:304 foundation_deck/pages.py:563
+#: foundation_deck/model.py:306 foundation_deck/pages.py:563
 msgid "Name"
 msgstr "이름"
 
-#: foundation_deck/model.py:304
+#: foundation_deck/model.py:306
 msgid "Version"
 msgstr "버전"
 
-#: foundation_deck/model.py:305
+#: foundation_deck/model.py:307
 msgid "Architecture"
 msgstr "아키텍처"
 
-#: foundation_deck/model.py:319 foundation_deck/model.py:538
+#: foundation_deck/model.py:321 foundation_deck/model.py:540
 msgid "signed"
 msgstr "서명됨"
 
-#: foundation_deck/model.py:319 foundation_deck/model.py:538
+#: foundation_deck/model.py:321 foundation_deck/model.py:540
 msgid "not signed"
 msgstr "서명되지 않음"
 
-#: foundation_deck/model.py:320 foundation_deck/model.py:542
+#: foundation_deck/model.py:322 foundation_deck/model.py:544
 msgid "comes with the system"
 msgstr "시스템에 포함됨"
 
-#: foundation_deck/model.py:320
+#: foundation_deck/model.py:322
 msgid "added by you"
 msgstr "사용자가 추가함"
 
-#: foundation_deck/model.py:322
+#: foundation_deck/model.py:324
 msgid "never refreshed"
 msgstr "새로 고친 적 없음"
 
-#: foundation_deck/model.py:333
+#: foundation_deck/model.py:335
 msgid "{count} day ago"
 msgid_plural "{count} days ago"
 msgstr[0] "{count}일 전"
 
-#: foundation_deck/model.py:358
+#: foundation_deck/model.py:360
 msgid "Not available"
 msgstr "사용할 수 없음"
 
-#: foundation_deck/model.py:358
+#: foundation_deck/model.py:360
 msgid "The SSH server is not part of this system."
 msgstr "SSH 서버는 이 시스템에 포함되어 있지 않습니다."
 
-#: foundation_deck/model.py:362
+#: foundation_deck/model.py:364
 msgid "On at the next start"
 msgstr "다음 시작 시 켬"
 
-#: foundation_deck/model.py:364
+#: foundation_deck/model.py:366
 msgid "Off"
 msgstr "끔"
 
-#: foundation_deck/model.py:458
+#: foundation_deck/model.py:460
 msgid "Missing: "
 msgstr "누락: "
 
-#: foundation_deck/model.py:458
+#: foundation_deck/model.py:460
 msgid "Missing library: "
 msgstr "누락된 라이브러리: "
 
-#: foundation_deck/model.py:459
+#: foundation_deck/model.py:461
 msgid "Would replace: "
 msgstr "교체될 항목: "
 
-#: foundation_deck/model.py:463
+#: foundation_deck/model.py:465
 msgid "Its install scripts are not run."
 msgstr "설치 스크립트는 실행되지 않습니다."
 
-#: foundation_deck/model.py:485
+#: foundation_deck/model.py:487
 msgid "Your files are not encrypted"
 msgstr ""
 
-#: foundation_deck/model.py:486
+#: foundation_deck/model.py:488
 msgid "Anyone who has this computer's disk can read what is on it. Encryption is chosen when Ersa Compute Platform is installed."
 msgstr ""
 
-#: foundation_deck/model.py:496
+#: foundation_deck/model.py:498
 msgid "You enter your passphrase, or the recovery key, when the computer starts."
 msgstr ""
 
-#: foundation_deck/model.py:498
+#: foundation_deck/model.py:500
 msgid "You enter the recovery key when the computer starts."
 msgstr ""
 
-#: foundation_deck/model.py:500
+#: foundation_deck/model.py:502
 msgid "Unlock with this computer"
 msgstr ""
 
-#: foundation_deck/model.py:504
+#: foundation_deck/model.py:506
 msgid "Recovery key"
 msgstr ""
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "Passphrase"
 msgstr ""
 
-#: foundation_deck/model.py:540
+#: foundation_deck/model.py:542
 msgid "no apps installed"
 msgstr "설치된 앱 없음"
 
-#: foundation_deck/model.py:34 foundation_deck/model.py:22 foundation_deck/model.py:246
+#: foundation_deck/model.py:34 foundation_deck/model.py:22 foundation_deck/model.py:248
 msgid "Version {version}"
 msgstr "버전 {version}"
 
-#: foundation_deck/model.py:39
+#: foundation_deck/model.py:41
 msgid "Running from slot {slot}"
 msgstr "슬롯 {slot}에서 실행 중"
 
-#: foundation_deck/model.py:57
+#: foundation_deck/model.py:59
 msgid "Version {version} is installed. Restart to start using it."
 msgstr "버전 {version}이(가) 설치되었습니다. 다시 시작하면 사용할 수 있습니다."
 
-#: foundation_deck/model.py:86
+#: foundation_deck/model.py:88
 msgid "{size:.1f} GB"
 msgstr "{size:.1f} GB"
 
-#: foundation_deck/model.py:86
+#: foundation_deck/model.py:88
 msgid "{size:.0f} MB"
 msgstr "{size:.0f} MB"
 
-#: foundation_deck/model.py:100
+#: foundation_deck/model.py:102
 msgid "Version {version} did not start, so the previous system was started instead. "
 msgstr "버전 {version}이(가) 시작되지 않아 이전 시스템이 대신 시작되었습니다. "
 
-#: foundation_deck/model.py:109
+#: foundation_deck/model.py:111
 msgid "Bundles and Extensions"
 msgstr "번들과 확장 기능"
 
-#: foundation_deck/model.py:110
+#: foundation_deck/model.py:112
 msgid "Repositories"
 msgstr "저장소"
 
-#: foundation_deck/model.py:111
+#: foundation_deck/model.py:113
 msgid "Application Sources"
 msgstr "애플리케이션 소스"
 
-#: foundation_deck/model.py:112
+#: foundation_deck/model.py:114
 msgid "Base Packages"
 msgstr "기본 패키지"
 
-#: foundation_deck/model.py:114 foundation_deck/model.py:513
+#: foundation_deck/model.py:116 foundation_deck/model.py:515
 msgid "Encryption"
 msgstr ""
 
-#: foundation_deck/model.py:115
+#: foundation_deck/model.py:117
 msgid "Appearance"
 msgstr "모양"
 
-#: foundation_deck/model.py:116
+#: foundation_deck/model.py:118
 msgid "Remote Access"
 msgstr "원격 접속"
 
-#: foundation_deck/model.py:117
+#: foundation_deck/model.py:119
 msgid "Advanced"
 msgstr "고급"
 
-#: foundation_deck/model.py:118
+#: foundation_deck/model.py:120
 msgid "Activity"
 msgstr "활동"
 
-#: foundation_deck/model.py:162
+#: foundation_deck/model.py:164
 msgid "Always start {name}?"
 msgstr "항상 {name}을(를) 시작할까요?"
 
-#: foundation_deck/model.py:173 foundation_deck/pages.py:698
+#: foundation_deck/model.py:175 foundation_deck/pages.py:698
 msgid "{count} package"
 msgid_plural "{count} packages"
 msgstr[0] "패키지 {count}개"
 
-#: foundation_deck/model.py:213
+#: foundation_deck/model.py:215
 msgid "Installing version {version}"
 msgstr ""
 
-#: foundation_deck/model.py:232
+#: foundation_deck/model.py:234
 msgid "{n} min ago"
 msgstr ""
 
-#: foundation_deck/model.py:234
+#: foundation_deck/model.py:236
 msgid "{n} h ago"
 msgstr ""
 
-#: foundation_deck/model.py:248
+#: foundation_deck/model.py:250
 msgid "Needed a fallback"
 msgstr ""
 
-#: foundation_deck/model.py:260
+#: foundation_deck/model.py:262
 msgid "The device key is sealed to this computer's security chip."
 msgstr ""
 
-#: foundation_deck/model.py:261
+#: foundation_deck/model.py:263
 msgid "The device key is kept in a file only the system can read."
 msgstr ""
 
-#: foundation_deck/model.py:330
+#: foundation_deck/model.py:332
 msgid "{count} minute ago"
 msgid_plural "{count} minutes ago"
 msgstr[0] "{count}분 전"
 
-#: foundation_deck/model.py:332
+#: foundation_deck/model.py:334
 msgid "{count} hour ago"
 msgid_plural "{count} hours ago"
 msgstr[0] "{count}시간 전"
 
-#: foundation_deck/model.py:366
+#: foundation_deck/model.py:368
 msgid "the firewall allows it"
 msgstr "방화벽에서 허용함"
 
-#: foundation_deck/model.py:366
+#: foundation_deck/model.py:368
 msgid "the firewall blocks it"
 msgstr "방화벽에서 차단함"
 
-#: foundation_deck/model.py:442
+#: foundation_deck/model.py:444
 msgid "{state}: {message}"
 msgstr "{state}: {message}"
 
-#: foundation_deck/model.py:444
+#: foundation_deck/model.py:446
 msgid "{state}: {step}"
 msgstr "{state}: {step}"
 
-#: foundation_deck/model.py:501
+#: foundation_deck/model.py:503
 msgid "On. The computer's security chip (TPM) releases the key, but only to a system signed by Ersa."
 msgstr ""
 
-#: foundation_deck/model.py:505
+#: foundation_deck/model.py:507
 msgid "Set. Keep your written copy somewhere safe, away from this computer."
 msgstr ""
 
-#: foundation_deck/model.py:506
+#: foundation_deck/model.py:508
 msgid "None. If this computer cannot unlock the files by itself, they cannot be opened."
 msgstr ""
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "Set."
 msgstr ""
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "None."
 msgstr ""
 
-#: foundation_deck/model.py:510
+#: foundation_deck/model.py:512
 msgid "Security key"
 msgstr ""
 
@@ -747,61 +751,61 @@ msgid "{count} start attempt left"
 msgid_plural "{count} start attempts left"
 msgstr[0] "시작 시도 {count}회 남음"
 
-#: foundation_deck/model.py:48
+#: foundation_deck/model.py:50
 msgid "Waiting to be confirmed ({count} attempts left)"
 msgstr "확인 대기 중(시도 {count}회 남음)"
 
-#: foundation_deck/model.py:160
+#: foundation_deck/model.py:162
 msgid "Start {name} once?"
 msgstr "{name}을(를) 한 번만 시작할까요?"
 
-#: foundation_deck/model.py:197
+#: foundation_deck/model.py:199
 msgid "This turns on the package source: {sources}."
 msgstr "다음 패키지 소스를 켭니다: {sources}."
 
-#: foundation_deck/model.py:250
+#: foundation_deck/model.py:252
 msgid "Update failed"
 msgstr ""
 
-#: foundation_deck/model.py:322
+#: foundation_deck/model.py:324
 msgid "refreshed {age}"
 msgstr "{age} 새로 고침"
 
-#: foundation_deck/model.py:457
+#: foundation_deck/model.py:459
 msgid "{name} does not fit this system."
 msgstr "{name}은(는) 이 시스템에 맞지 않습니다."
 
-#: foundation_deck/model.py:502
+#: foundation_deck/model.py:504
 msgid "Off. This computer's security chip is not used."
 msgstr ""
 
-#: foundation_deck/model.py:503
+#: foundation_deck/model.py:505
 msgid "Off. This computer has no usable security chip (TPM)."
 msgstr ""
 
-#: foundation_deck/model.py:540
+#: foundation_deck/model.py:542
 msgid "{count} app installed"
 msgid_plural "{count} apps installed"
 msgstr[0] "앱 {count}개 설치됨"
 
-#: foundation_deck/model.py:207
+#: foundation_deck/model.py:209
 msgid "Version {version} is available"
 msgstr "버전 {version}을(를) 사용할 수 있습니다"
 
-#: foundation_deck/model.py:510
+#: foundation_deck/model.py:512
 msgid "{count} security key can unlock the files."
 msgid_plural "{count} security keys can unlock the files."
 msgstr[0] ""
 
-#: foundation_deck/model.py:513
+#: foundation_deck/model.py:515
 msgid "LUKS2, {cipher}"
 msgstr ""
 
-#: foundation_deck/model.py:455
+#: foundation_deck/model.py:457
 msgid "{name} {version} fits this system."
 msgstr "{name} {version}은(는) 이 시스템에 맞습니다."
 
-#: foundation_deck/model.py:436
+#: foundation_deck/model.py:438
 msgid "Job"
 msgstr "작업"
 

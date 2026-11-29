@@ -42,7 +42,7 @@ msgstr "पहले लॉगिन के बाद, प्रदाता स
 msgid "ersa-deck: no display is available"
 msgstr "ersa-deck: कोई डिस्प्ले उपलब्ध नहीं है"
 
-#: foundation_deck/app.py:63 foundation_deck/model.py:106
+#: foundation_deck/app.py:63 foundation_deck/model.py:108
 msgid "Overview"
 msgstr "अवलोकन"
 
@@ -50,7 +50,7 @@ msgstr "अवलोकन"
 msgid "Restart…"
 msgstr "पुनः आरंभ करें…"
 
-#: foundation_deck/app.py:70 foundation_deck/model.py:113
+#: foundation_deck/app.py:70 foundation_deck/model.py:115
 msgid "Boot Slots"
 msgstr "बूट स्लॉट"
 
@@ -90,7 +90,7 @@ msgstr "{product} प्रबंधन विंडो"
 msgid "Working"
 msgstr "काम चल रहा है"
 
-#: foundation_deck/app.py:236 foundation_deck/model.py:432
+#: foundation_deck/app.py:236 foundation_deck/model.py:434
 msgid "Done"
 msgstr "पूरा हुआ"
 
@@ -106,195 +106,195 @@ msgstr "फ़ाइल नहीं खुल सकी: {reason}"
 msgid "Deck cannot start"
 msgstr "Deck शुरू नहीं हो सका"
 
-#: foundation_deck/model.py:402 foundation_deck/model.py:108
+#: foundation_deck/model.py:404 foundation_deck/model.py:110
 msgid "Updates"
 msgstr "अपडेट"
 
-#: foundation_deck/model.py:402 foundation_deck/model.py:113
+#: foundation_deck/model.py:404 foundation_deck/model.py:115
 msgid "System"
 msgstr "सिस्टम"
 
-#: foundation_deck/model.py:402
+#: foundation_deck/model.py:404
 msgid "Applications"
 msgstr "ऐप्लिकेशन"
 
-#: foundation_deck/model.py:417
+#: foundation_deck/model.py:419
 msgid "Installed a system update"
 msgstr "सिस्टम अपडेट इंस्टॉल किया"
 
-#: foundation_deck/model.py:417
+#: foundation_deck/model.py:419
 msgid "Installed the newest system update"
 msgstr "नवीनतम सिस्टम अपडेट इंस्टॉल किया"
 
-#: foundation_deck/model.py:418
+#: foundation_deck/model.py:420
 msgid "Changed which system starts"
 msgstr "शुरू होने वाला सिस्टम बदला"
 
-#: foundation_deck/model.py:418
+#: foundation_deck/model.py:420
 msgid "Chose the next start"
 msgstr "अगले बूट के लिए सिस्टम चुना"
 
-#: foundation_deck/model.py:419
+#: foundation_deck/model.py:421
 msgid "Emptied a slot"
 msgstr "स्लॉट खाली किया"
 
-#: foundation_deck/model.py:419
+#: foundation_deck/model.py:421
 msgid "Changed the boot splash"
 msgstr "बूट स्क्रीन बदली"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Installed an application"
 msgstr "ऐप इंस्टॉल किया"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Removed an application"
 msgstr "ऐप हटाया"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Updated applications"
 msgstr "ऐप अपडेट किए"
 
-#: foundation_deck/model.py:421
+#: foundation_deck/model.py:423
 msgid "Set up the application source"
 msgstr "ऐप स्रोत सेट किया"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Installed an extension"
 msgstr "एक्सटेंशन इंस्टॉल किया"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Removed an extension"
 msgstr "एक्सटेंशन हटाया"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Checked extensions"
 msgstr "एक्सटेंशन जाँचे"
 
-#: foundation_deck/model.py:423
+#: foundation_deck/model.py:425
 msgid "Added packages to a bundle"
 msgstr "बंडल में पैकेज जोड़े"
 
-#: foundation_deck/model.py:423
+#: foundation_deck/model.py:425
 msgid "Installed a bundle"
 msgstr "बंडल इंस्टॉल किया"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Removed a bundle"
 msgstr "बंडल हटाया"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Updated bundles"
 msgstr "बंडल अपडेट किए"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Rebuilt bundles"
 msgstr "बंडल फिर से बनाए"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Changed a repository"
 msgstr "संग्रह बदला"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Added a repository"
 msgstr "संग्रह जोड़ा"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Removed a repository"
 msgstr "संग्रह हटाया"
 
-#: foundation_deck/model.py:426
+#: foundation_deck/model.py:428
 msgid "Refreshed repositories"
 msgstr "संग्रहों को ताज़ा किया"
 
-#: foundation_deck/model.py:426
+#: foundation_deck/model.py:428
 msgid "Changed remote access"
 msgstr "दूरस्थ पहुँच बदली"
 
-#: foundation_deck/model.py:427
+#: foundation_deck/model.py:429
 msgid "Added an SSH key"
 msgstr "SSH कुंजी जोड़ी"
 
-#: foundation_deck/model.py:427
+#: foundation_deck/model.py:429
 msgid "Removed an SSH key"
 msgstr "SSH कुंजी हटाई"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Installed the system on a disk"
 msgstr "डिस्क पर सिस्टम इंस्टॉल किया"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Merged extensions"
 msgstr "एक्सटेंशन जोड़े"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Unmerged extensions"
 msgstr "एक्सटेंशन अलग किए"
 
-#: foundation_deck/model.py:429
+#: foundation_deck/model.py:431
 msgid "Refreshed extensions"
 msgstr "एक्सटेंशन ताज़ा किए"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Failed"
 msgstr "विफल"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Cancelled"
 msgstr "रद्द किया गया"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Running"
 msgstr "चल रहा है"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Waiting"
 msgstr "प्रतीक्षा में"
 
-#: foundation_deck/model.py:519 foundation_deck/model.py:208
+#: foundation_deck/model.py:521 foundation_deck/model.py:210
 msgid "Check to see whether an update is available."
 msgstr "जाँचें कि कोई अपडेट उपलब्ध है या नहीं।"
 
-#: foundation_deck/model.py:520
+#: foundation_deck/model.py:522
 msgid "Your Ersa ID account on this computer."
 msgstr "इस कंप्यूटर पर आपका Ersa ID खाता।"
 
-#: foundation_deck/model.py:521
+#: foundation_deck/model.py:523
 msgid "System-level software such as codecs and tools."
 msgstr "कोडेक और औज़ार जैसे सिस्टम सॉफ़्टवेयर।"
 
-#: foundation_deck/model.py:522
+#: foundation_deck/model.py:524
 msgid "Where the packages for bundles come from."
 msgstr "बंडल के पैकेज कहाँ से आते हैं।"
 
-#: foundation_deck/model.py:523
+#: foundation_deck/model.py:525
 msgid "Where applications come from."
 msgstr "ऐप कहाँ से आते हैं।"
 
-#: foundation_deck/model.py:524
+#: foundation_deck/model.py:526
 msgid "Everything the system image contains."
 msgstr "सिस्टम इमेज में शामिल सभी पैकेज।"
 
-#: foundation_deck/model.py:525
+#: foundation_deck/model.py:527
 msgid "The two system copies, so an update can fall back."
 msgstr "सिस्टम की दो प्रतियाँ, ताकि अपडेट विफल होने पर वापसी हो सके।"
 
-#: foundation_deck/model.py:526
+#: foundation_deck/model.py:528
 msgid "Whether your files are protected if someone takes the disk."
 msgstr "क्या डिस्क कोई ले जाए तो भी आपकी फ़ाइलें सुरक्षित हैं।"
 
-#: foundation_deck/model.py:527
+#: foundation_deck/model.py:529
 msgid "How the computer starts up."
 msgstr "कंप्यूटर कैसे शुरू होता है।"
 
-#: foundation_deck/model.py:528
+#: foundation_deck/model.py:530
 msgid "Sign in from another computer."
 msgstr "दूसरे कंप्यूटर से साइन इन करें।"
 
-#: foundation_deck/model.py:529
+#: foundation_deck/model.py:531
 msgid "Every setting, with what it does."
 msgstr "सभी सेटिंग और उनका काम।"
 
-#: foundation_deck/model.py:530
+#: foundation_deck/model.py:532
 msgid "What the system did, and how it went."
 msgstr "सिस्टम ने क्या किया और उसका परिणाम।"
 
@@ -307,134 +307,138 @@ msgid "Version unknown"
 msgstr "संस्करण अज्ञात"
 
 #: foundation_deck/model.py:39
+msgid "This device has one system image and no update slots"
+msgstr ""
+
+#: foundation_deck/model.py:41
 msgid "The running slot is unknown"
 msgstr "चल रहा स्लॉट अज्ञात है"
 
-#: foundation_deck/model.py:49
+#: foundation_deck/model.py:51
 msgid "Not checked"
 msgstr "जाँच नहीं हुई"
 
-#: foundation_deck/model.py:57
+#: foundation_deck/model.py:59
 msgid "An update is installed. Restart to start using it."
 msgstr "अपडेट इंस्टॉल हो गया है। इसे इस्तेमाल करने के लिए पुनः आरंभ करें।"
 
-#: foundation_deck/model.py:75
+#: foundation_deck/model.py:77
 msgid "The administrator's password was not given, so nothing was changed."
 msgstr "प्रशासक का पासवर्ड नहीं दिया गया, इसलिए कुछ नहीं बदला।"
 
-#: foundation_deck/model.py:77
+#: foundation_deck/model.py:79
 msgid "Another change is in progress. Try again when it has finished."
 msgstr "एक और बदलाव चल रहा है। उसके पूरा होने पर फिर प्रयास करें।"
 
-#: foundation_deck/model.py:79
+#: foundation_deck/model.py:81
 msgid "This is not available on this system."
 msgstr "यह इस सिस्टम पर उपलब्ध नहीं है।"
 
-#: foundation_deck/model.py:80
+#: foundation_deck/model.py:82
 msgid "That did not work."
 msgstr "यह काम नहीं हुआ।"
 
-#: foundation_deck/model.py:101
+#: foundation_deck/model.py:103
 msgid "The failed version stays in its slot until the next update replaces it."
 msgstr "विफल संस्करण अपने स्लॉट में रहेगा, जब तक अगला अपडेट उसे बदल नहीं देता।"
 
-#: foundation_deck/model.py:107
+#: foundation_deck/model.py:109
 msgid "Account"
 msgstr "खाता"
 
-#: foundation_deck/model.py:108
+#: foundation_deck/model.py:110
 msgid "Software"
 msgstr "सॉफ़्टवेयर"
 
-#: foundation_deck/model.py:118
+#: foundation_deck/model.py:120
 msgid "History"
 msgstr "इतिहास"
 
-#: foundation_deck/model.py:163
+#: foundation_deck/model.py:165
 msgid "Every restart starts that system until you choose another. A failed start is not rolled back automatically."
 msgstr "जब तक आप दूसरा सिस्टम नहीं चुनते, हर पुनः आरंभ पर यही सिस्टम चलेगा। विफल बूट पर अपने आप वापसी नहीं होगी।"
 
-#: foundation_deck/model.py:213
+#: foundation_deck/model.py:215
 msgid "Installing the update"
 msgstr ""
 
-#: foundation_deck/model.py:227
+#: foundation_deck/model.py:229
 msgid "never reported"
 msgstr ""
 
-#: foundation_deck/model.py:230 foundation_deck/model.py:328
+#: foundation_deck/model.py:232 foundation_deck/model.py:330
 msgid "just now"
 msgstr "अभी-अभी"
 
-#: foundation_deck/model.py:270 foundation_deck/model.py:268
+#: foundation_deck/model.py:272 foundation_deck/model.py:270
 msgid "Not linked"
 msgstr ""
 
-#: foundation_deck/model.py:271 foundation_deck/pages.py:1191
+#: foundation_deck/model.py:273 foundation_deck/pages.py:1191
 msgid "Sign in to link this computer to your account."
 msgstr "इस कंप्यूटर को अपने खाते से जोड़ने के लिए साइन इन करें।"
 
-#: foundation_deck/model.py:296
+#: foundation_deck/model.py:298
 msgid "This computer did not start through UEFI, so the boot splash cannot follow this choice."
 msgstr "यह कंप्यूटर UEFI से शुरू नहीं हुआ, इसलिए बूट स्क्रीन इस विकल्प का पालन नहीं कर सकती।"
 
-#: foundation_deck/model.py:339
+#: foundation_deck/model.py:341
 msgid "Give the repository a name."
 msgstr "संग्रह का नाम दें।"
 
-#: foundation_deck/model.py:341 foundation_deck/model.py:551
+#: foundation_deck/model.py:343 foundation_deck/model.py:553
 msgid "The address must start with https://."
 msgstr "पता https:// से शुरू होना चाहिए।"
 
-#: foundation_deck/model.py:343
+#: foundation_deck/model.py:345
 msgid "Paste the repository's public signing key."
 msgstr "संग्रह की सार्वजनिक हस्ताक्षर कुंजी चिपकाएँ।"
 
-#: foundation_deck/model.py:360
+#: foundation_deck/model.py:362
 msgid "On"
 msgstr "चालू"
 
-#: foundation_deck/model.py:385
+#: foundation_deck/model.py:387
 msgid "Give the user name."
 msgstr "उपयोगकर्ता का नाम दें।"
 
-#: foundation_deck/model.py:388
+#: foundation_deck/model.py:390
 msgid "Paste a public key (a line starting with ssh-ed25519, ssh-rsa and so on)."
 msgstr "सार्वजनिक कुंजी चिपकाएँ (ssh-ed25519 या ssh-rsa से शुरू होने वाली पंक्ति)।"
 
-#: foundation_deck/model.py:452
+#: foundation_deck/model.py:454
 msgid "this file"
 msgstr "यह फ़ाइल"
 
-#: foundation_deck/model.py:470 foundation_deck/model.py:64
+#: foundation_deck/model.py:472 foundation_deck/model.py:66
 msgid "Choose a file."
 msgstr "फ़ाइल चुनें।"
 
-#: foundation_deck/model.py:472
+#: foundation_deck/model.py:474
 msgid "That does not look like an RPM package."
 msgstr "यह RPM पैकेज नहीं लगता।"
 
-#: foundation_deck/model.py:494
+#: foundation_deck/model.py:496
 msgid "This computer unlocks them by itself when it starts. Another computer, or a system nobody signed, cannot."
 msgstr "यह कंप्यूटर चालू होते समय इन्हें अपने आप खोल लेता है। कोई दूसरा कंप्यूटर, या बिना हस्ताक्षर वाला सिस्टम, नहीं खोल सकता।"
 
-#: foundation_deck/model.py:514
+#: foundation_deck/model.py:516
 msgid "Your files are encrypted"
 msgstr "आपकी फ़ाइलें एन्क्रिप्टेड हैं"
 
-#: foundation_deck/model.py:549
+#: foundation_deck/model.py:551
 msgid "Give the source a short name: letters, digits, dots, dashes."
 msgstr "स्रोत को छोटा नाम दें: अक्षर, अंक, बिंदु और डैश।"
 
-#: foundation_deck/model.py:553
+#: foundation_deck/model.py:555
 msgid "Paste the source's public signing key (an address that is not a .flatpakrepo file needs one)."
 msgstr "स्रोत की सार्वजनिक हस्ताक्षर कुंजी चिपकाएँ (.flatpakrepo फ़ाइल के अलावा दूसरे पते के लिए यह ज़रूरी है)।"
 
-#: foundation_deck/model.py:570
+#: foundation_deck/model.py:572
 msgid "Applications from it are installed for everyone and run with the permissions they ask for. Check the fingerprint with the publisher."
 msgstr "इसके ऐप सभी उपयोगकर्ताओं के लिए इंस्टॉल होते हैं और माँगी गई अनुमतियों के साथ चलते हैं। प्रकाशक से फ़िंगरप्रिंट की पुष्टि करें।"
 
-#: foundation_deck/model.py:588
+#: foundation_deck/model.py:590
 msgid "Signed in"
 msgstr "साइन इन है"
 
@@ -454,295 +458,295 @@ msgstr "अभी चल रहा है"
 msgid "starts by default"
 msgstr "डिफ़ॉल्ट रूप से शुरू होता है"
 
-#: foundation_deck/model.py:46
+#: foundation_deck/model.py:48
 msgid "This start was confirmed good"
 msgstr "यह बूट सफल होने की पुष्टि हुई"
 
-#: foundation_deck/model.py:66
+#: foundation_deck/model.py:68
 msgid "That file does not exist."
 msgstr "वह फ़ाइल मौजूद नहीं है।"
 
-#: foundation_deck/model.py:68
+#: foundation_deck/model.py:70
 msgid "That does not look like an update archive (.tar.zst)."
 msgstr "यह अपडेट संग्रह (.tar.zst) नहीं लगता।"
 
-#: foundation_deck/model.py:153
+#: foundation_deck/model.py:155
 msgid "Start Once"
 msgstr "एक बार शुरू करें"
 
-#: foundation_deck/model.py:153
+#: foundation_deck/model.py:155
 msgid "Always Start"
 msgstr "हमेशा शुरू करें"
 
-#: foundation_deck/model.py:161
+#: foundation_deck/model.py:163
 msgid "The next restart starts that system. The one after goes back to the usual choice."
 msgstr "अगले पुनः आरंभ पर यह सिस्टम चलेगा। उसके बाद सामान्य विकल्प फिर चलेगा।"
 
-#: foundation_deck/model.py:176 foundation_deck/model.py:186
+#: foundation_deck/model.py:178 foundation_deck/model.py:188
 msgid "turned off"
 msgstr "बंद है"
 
-#: foundation_deck/model.py:183
+#: foundation_deck/model.py:185
 msgid "version unknown"
 msgstr "संस्करण अज्ञात"
 
-#: foundation_deck/model.py:263
+#: foundation_deck/model.py:265
 msgid "Reporting is turned off."
 msgstr ""
 
-#: foundation_deck/model.py:265
+#: foundation_deck/model.py:267
 msgid "Linked to your account"
 msgstr ""
 
-#: foundation_deck/model.py:269
+#: foundation_deck/model.py:271
 msgid "Link this computer so it shows in your Ersa ID account."
 msgstr ""
 
-#: foundation_deck/model.py:304 foundation_deck/pages.py:563
+#: foundation_deck/model.py:306 foundation_deck/pages.py:563
 msgid "Name"
 msgstr "नाम"
 
-#: foundation_deck/model.py:304
+#: foundation_deck/model.py:306
 msgid "Version"
 msgstr "संस्करण"
 
-#: foundation_deck/model.py:305
+#: foundation_deck/model.py:307
 msgid "Architecture"
 msgstr "आर्किटेक्चर"
 
-#: foundation_deck/model.py:319 foundation_deck/model.py:538
+#: foundation_deck/model.py:321 foundation_deck/model.py:540
 msgid "signed"
 msgstr "हस्ताक्षरित"
 
-#: foundation_deck/model.py:319 foundation_deck/model.py:538
+#: foundation_deck/model.py:321 foundation_deck/model.py:540
 msgid "not signed"
 msgstr "बिना हस्ताक्षर"
 
-#: foundation_deck/model.py:320 foundation_deck/model.py:542
+#: foundation_deck/model.py:322 foundation_deck/model.py:544
 msgid "comes with the system"
 msgstr "सिस्टम के साथ आता है"
 
-#: foundation_deck/model.py:320
+#: foundation_deck/model.py:322
 msgid "added by you"
 msgstr "आपने जोड़ा है"
 
-#: foundation_deck/model.py:322
+#: foundation_deck/model.py:324
 msgid "never refreshed"
 msgstr "कभी ताज़ा नहीं किया गया"
 
-#: foundation_deck/model.py:333
+#: foundation_deck/model.py:335
 msgid "{count} day ago"
 msgid_plural "{count} days ago"
 msgstr[0] "{count} दिन पहले"
 msgstr[1] "{count} दिन पहले"
 
-#: foundation_deck/model.py:358
+#: foundation_deck/model.py:360
 msgid "Not available"
 msgstr "उपलब्ध नहीं"
 
-#: foundation_deck/model.py:358
+#: foundation_deck/model.py:360
 msgid "The SSH server is not part of this system."
 msgstr "SSH सर्वर इस सिस्टम में शामिल नहीं है।"
 
-#: foundation_deck/model.py:362
+#: foundation_deck/model.py:364
 msgid "On at the next start"
 msgstr "अगले बूट पर चालू"
 
-#: foundation_deck/model.py:364
+#: foundation_deck/model.py:366
 msgid "Off"
 msgstr "बंद"
 
-#: foundation_deck/model.py:458
+#: foundation_deck/model.py:460
 msgid "Missing: "
 msgstr "अनुपस्थित: "
 
-#: foundation_deck/model.py:458
+#: foundation_deck/model.py:460
 msgid "Missing library: "
 msgstr "अनुपस्थित लाइब्रेरी: "
 
-#: foundation_deck/model.py:459
+#: foundation_deck/model.py:461
 msgid "Would replace: "
 msgstr "बदलेगा: "
 
-#: foundation_deck/model.py:463
+#: foundation_deck/model.py:465
 msgid "Its install scripts are not run."
 msgstr "इसके इंस्टॉल स्क्रिप्ट नहीं चलाए जाते।"
 
-#: foundation_deck/model.py:485
+#: foundation_deck/model.py:487
 msgid "Your files are not encrypted"
 msgstr "आपकी फ़ाइलें एन्क्रिप्टेड नहीं हैं"
 
-#: foundation_deck/model.py:486
+#: foundation_deck/model.py:488
 msgid "Anyone who has this computer's disk can read what is on it. Encryption is chosen when Ersa Compute Platform is installed."
 msgstr "इस कंप्यूटर की डिस्क जिसके पास हो, वह इसमें रखी चीज़ें पढ़ सकता है। एन्क्रिप्शन Ersa Compute Platform इंस्टॉल करते समय चुना जाता है।"
 
-#: foundation_deck/model.py:496
+#: foundation_deck/model.py:498
 msgid "You enter your passphrase, or the recovery key, when the computer starts."
 msgstr "कंप्यूटर चालू होते समय आप अपना पासफ़्रेज़ या रिकवरी कुंजी दर्ज करते हैं।"
 
-#: foundation_deck/model.py:498
+#: foundation_deck/model.py:500
 msgid "You enter the recovery key when the computer starts."
 msgstr "कंप्यूटर चालू होते समय आप रिकवरी कुंजी दर्ज करते हैं।"
 
-#: foundation_deck/model.py:500
+#: foundation_deck/model.py:502
 msgid "Unlock with this computer"
 msgstr "इस कंप्यूटर से खोलें"
 
-#: foundation_deck/model.py:504
+#: foundation_deck/model.py:506
 msgid "Recovery key"
 msgstr "रिकवरी कुंजी"
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "Passphrase"
 msgstr "पासफ़्रेज़"
 
-#: foundation_deck/model.py:540
+#: foundation_deck/model.py:542
 msgid "no apps installed"
 msgstr "कोई ऐप इंस्टॉल नहीं है"
 
-#: foundation_deck/model.py:34 foundation_deck/model.py:22 foundation_deck/model.py:246
+#: foundation_deck/model.py:34 foundation_deck/model.py:22 foundation_deck/model.py:248
 msgid "Version {version}"
 msgstr "संस्करण {version}"
 
-#: foundation_deck/model.py:39
+#: foundation_deck/model.py:41
 msgid "Running from slot {slot}"
 msgstr "स्लॉट {slot} से चल रहा है"
 
-#: foundation_deck/model.py:57
+#: foundation_deck/model.py:59
 msgid "Version {version} is installed. Restart to start using it."
 msgstr "संस्करण {version} इंस्टॉल है। इसे इस्तेमाल करने के लिए पुनः आरंभ करें।"
 
-#: foundation_deck/model.py:86
+#: foundation_deck/model.py:88
 msgid "{size:.1f} GB"
 msgstr "{size:.1f} GB"
 
-#: foundation_deck/model.py:86
+#: foundation_deck/model.py:88
 msgid "{size:.0f} MB"
 msgstr "{size:.0f} MB"
 
-#: foundation_deck/model.py:100
+#: foundation_deck/model.py:102
 msgid "Version {version} did not start, so the previous system was started instead. "
 msgstr "संस्करण {version} शुरू नहीं हुआ, इसलिए पिछला सिस्टम शुरू किया गया। "
 
-#: foundation_deck/model.py:109
+#: foundation_deck/model.py:111
 msgid "Bundles and Extensions"
 msgstr "बंडल और एक्सटेंशन"
 
-#: foundation_deck/model.py:110
+#: foundation_deck/model.py:112
 msgid "Repositories"
 msgstr "संग्रह"
 
-#: foundation_deck/model.py:111
+#: foundation_deck/model.py:113
 msgid "Application Sources"
 msgstr "ऐप स्रोत"
 
-#: foundation_deck/model.py:112
+#: foundation_deck/model.py:114
 msgid "Base Packages"
 msgstr "मूल पैकेज"
 
-#: foundation_deck/model.py:114 foundation_deck/model.py:513
+#: foundation_deck/model.py:116 foundation_deck/model.py:515
 msgid "Encryption"
 msgstr "एन्क्रिप्शन"
 
-#: foundation_deck/model.py:115
+#: foundation_deck/model.py:117
 msgid "Appearance"
 msgstr "दिखावट"
 
-#: foundation_deck/model.py:116
+#: foundation_deck/model.py:118
 msgid "Remote Access"
 msgstr "दूरस्थ पहुँच"
 
-#: foundation_deck/model.py:117
+#: foundation_deck/model.py:119
 msgid "Advanced"
 msgstr "उन्नत"
 
-#: foundation_deck/model.py:118
+#: foundation_deck/model.py:120
 msgid "Activity"
 msgstr "गतिविधि"
 
-#: foundation_deck/model.py:162
+#: foundation_deck/model.py:164
 msgid "Always start {name}?"
 msgstr "क्या हमेशा {name} शुरू करें?"
 
-#: foundation_deck/model.py:173 foundation_deck/pages.py:698
+#: foundation_deck/model.py:175 foundation_deck/pages.py:698
 msgid "{count} package"
 msgid_plural "{count} packages"
 msgstr[0] "{count} पैकेज"
 msgstr[1] "{count} पैकेज"
 
-#: foundation_deck/model.py:213
+#: foundation_deck/model.py:215
 msgid "Installing version {version}"
 msgstr ""
 
-#: foundation_deck/model.py:232
+#: foundation_deck/model.py:234
 msgid "{n} min ago"
 msgstr ""
 
-#: foundation_deck/model.py:234
+#: foundation_deck/model.py:236
 msgid "{n} h ago"
 msgstr ""
 
-#: foundation_deck/model.py:248
+#: foundation_deck/model.py:250
 msgid "Needed a fallback"
 msgstr ""
 
-#: foundation_deck/model.py:260
+#: foundation_deck/model.py:262
 msgid "The device key is sealed to this computer's security chip."
 msgstr ""
 
-#: foundation_deck/model.py:261
+#: foundation_deck/model.py:263
 msgid "The device key is kept in a file only the system can read."
 msgstr ""
 
-#: foundation_deck/model.py:330
+#: foundation_deck/model.py:332
 msgid "{count} minute ago"
 msgid_plural "{count} minutes ago"
 msgstr[0] "{count} मिनट पहले"
 msgstr[1] "{count} मिनट पहले"
 
-#: foundation_deck/model.py:332
+#: foundation_deck/model.py:334
 msgid "{count} hour ago"
 msgid_plural "{count} hours ago"
 msgstr[0] "{count} घंटे पहले"
 msgstr[1] "{count} घंटे पहले"
 
-#: foundation_deck/model.py:366
+#: foundation_deck/model.py:368
 msgid "the firewall allows it"
 msgstr "फ़ायरवॉल इसकी अनुमति देता है"
 
-#: foundation_deck/model.py:366
+#: foundation_deck/model.py:368
 msgid "the firewall blocks it"
 msgstr "फ़ायरवॉल इसे रोकता है"
 
-#: foundation_deck/model.py:442
+#: foundation_deck/model.py:444
 msgid "{state}: {message}"
 msgstr "{state}: {message}"
 
-#: foundation_deck/model.py:444
+#: foundation_deck/model.py:446
 msgid "{state}: {step}"
 msgstr "{state}: {step}"
 
-#: foundation_deck/model.py:501
+#: foundation_deck/model.py:503
 msgid "On. The computer's security chip (TPM) releases the key, but only to a system signed by Ersa."
 msgstr "चालू। कंप्यूटर की सुरक्षा चिप (TPM) कुंजी देती है, पर केवल Ersa द्वारा हस्ताक्षरित सिस्टम को।"
 
-#: foundation_deck/model.py:505
+#: foundation_deck/model.py:507
 msgid "Set. Keep your written copy somewhere safe, away from this computer."
 msgstr "सेट है। अपनी लिखी हुई प्रति इस कंप्यूटर से दूर, किसी सुरक्षित जगह रखें।"
 
-#: foundation_deck/model.py:506
+#: foundation_deck/model.py:508
 msgid "None. If this computer cannot unlock the files by itself, they cannot be opened."
 msgstr "कोई नहीं। यदि यह कंप्यूटर फ़ाइलें अपने आप न खोल सके, तो वे खोली नहीं जा सकेंगी।"
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "Set."
 msgstr "सेट है।"
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "None."
 msgstr "कोई नहीं।"
 
-#: foundation_deck/model.py:510
+#: foundation_deck/model.py:512
 msgid "Security key"
 msgstr "सुरक्षा कुंजी"
 
@@ -752,63 +756,63 @@ msgid_plural "{count} start attempts left"
 msgstr[0] "शुरू करने का {count} प्रयास बाकी है"
 msgstr[1] "शुरू करने के {count} प्रयास बाकी हैं"
 
-#: foundation_deck/model.py:48
+#: foundation_deck/model.py:50
 msgid "Waiting to be confirmed ({count} attempts left)"
 msgstr "पुष्टि की प्रतीक्षा है ({count} प्रयास बाकी हैं)"
 
-#: foundation_deck/model.py:160
+#: foundation_deck/model.py:162
 msgid "Start {name} once?"
 msgstr "क्या {name} एक बार शुरू करें?"
 
-#: foundation_deck/model.py:197
+#: foundation_deck/model.py:199
 msgid "This turns on the package source: {sources}."
 msgstr "इससे पैकेज स्रोत चालू होगा: {sources}।"
 
-#: foundation_deck/model.py:250
+#: foundation_deck/model.py:252
 msgid "Update failed"
 msgstr ""
 
-#: foundation_deck/model.py:322
+#: foundation_deck/model.py:324
 msgid "refreshed {age}"
 msgstr "{age} ताज़ा किया गया"
 
-#: foundation_deck/model.py:457
+#: foundation_deck/model.py:459
 msgid "{name} does not fit this system."
 msgstr "{name} इस सिस्टम के लिए उपयुक्त नहीं है।"
 
-#: foundation_deck/model.py:502
+#: foundation_deck/model.py:504
 msgid "Off. This computer's security chip is not used."
 msgstr "बंद। इस कंप्यूटर की सुरक्षा चिप इस्तेमाल नहीं होती।"
 
-#: foundation_deck/model.py:503
+#: foundation_deck/model.py:505
 msgid "Off. This computer has no usable security chip (TPM)."
 msgstr "बंद। इस कंप्यूटर में उपयोग योग्य सुरक्षा चिप (TPM) नहीं है।"
 
-#: foundation_deck/model.py:540
+#: foundation_deck/model.py:542
 msgid "{count} app installed"
 msgid_plural "{count} apps installed"
 msgstr[0] "{count} ऐप इंस्टॉल है"
 msgstr[1] "{count} ऐप इंस्टॉल हैं"
 
-#: foundation_deck/model.py:207
+#: foundation_deck/model.py:209
 msgid "Version {version} is available"
 msgstr "संस्करण {version} उपलब्ध है"
 
-#: foundation_deck/model.py:510
+#: foundation_deck/model.py:512
 msgid "{count} security key can unlock the files."
 msgid_plural "{count} security keys can unlock the files."
 msgstr[0] "{count} सुरक्षा कुंजी फ़ाइलें खोल सकती है।"
 msgstr[1] "{count} सुरक्षा कुंजियाँ फ़ाइलें खोल सकती हैं।"
 
-#: foundation_deck/model.py:513
+#: foundation_deck/model.py:515
 msgid "LUKS2, {cipher}"
 msgstr "LUKS2, {cipher}"
 
-#: foundation_deck/model.py:455
+#: foundation_deck/model.py:457
 msgid "{name} {version} fits this system."
 msgstr "{name} {version} इस सिस्टम के लिए उपयुक्त है।"
 
-#: foundation_deck/model.py:436
+#: foundation_deck/model.py:438
 msgid "Job"
 msgstr "कार्य"
 

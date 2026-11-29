@@ -1,5 +1,6 @@
 """The files that make a system on trial restart by itself (kernel panic=, the emergency target, the 15 minute timeout, the watchdog)."""
 
+import glob
 import os
 import re
 import unittest
@@ -18,8 +19,11 @@ def read(*parts):
 @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "mkosi.extra")), "needs the ecp-mkosi repository")
 class TrialBoot(unittest.TestCase):
     def test_the_kernel_restarts_after_a_panic(self):
-        for name in ("10-x86-64.conf", "10-arm64.conf"):
-            self.assertRegex(read("mkosi.conf.d", name), r"KernelCommandLine=.*\bpanic=\d+\b")
+        fragments = sorted(glob.glob(os.path.join(ROOT, "devices", "*", "mkosi.conf.d", "00-device.conf")))
+        self.assertTrue(fragments)
+        for path in fragments:
+            with open(path, encoding="utf-8") as handle:
+                self.assertRegex(handle.read(), r"KernelCommandLine=.*\bpanic=\d+\b", path)
 
     def test_the_emergency_target_restarts_a_system_on_trial_in_both_images(self):
         for tree in ("mkosi.extra", "mkosi.initrd.extra"):

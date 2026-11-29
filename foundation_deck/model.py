@@ -35,6 +35,8 @@ def running_title(state):
 
 
 def running_subtitle(state):
+    if state.get("slots") is False and not state.get("efi", True):   # slots cannot exist without UEFI boot
+        return _("This device has one system image and no update slots")
     slot = state.get("running_slot") or ""
     return _("Running from slot {slot}").format(slot=slot.upper()) if slot else _("The running slot is unknown")
 

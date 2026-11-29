@@ -42,7 +42,7 @@ msgstr "首次登录后：如果已设置提供方，则提示一次 Ersa ID 登
 msgid "ersa-deck: no display is available"
 msgstr "ersa-deck：没有可用的显示器"
 
-#: foundation_deck/app.py:63 foundation_deck/model.py:106
+#: foundation_deck/app.py:63 foundation_deck/model.py:108
 msgid "Overview"
 msgstr "概览"
 
@@ -50,7 +50,7 @@ msgstr "概览"
 msgid "Restart…"
 msgstr "重启…"
 
-#: foundation_deck/app.py:70 foundation_deck/model.py:113
+#: foundation_deck/app.py:70 foundation_deck/model.py:115
 msgid "Boot Slots"
 msgstr "启动槽位"
 
@@ -90,7 +90,7 @@ msgstr "{product} 管理窗口"
 msgid "Working"
 msgstr "处理中"
 
-#: foundation_deck/app.py:236 foundation_deck/model.py:432
+#: foundation_deck/app.py:236 foundation_deck/model.py:434
 msgid "Done"
 msgstr "完成"
 
@@ -106,195 +106,195 @@ msgstr "无法打开文件：{reason}"
 msgid "Deck cannot start"
 msgstr "Deck 无法启动"
 
-#: foundation_deck/model.py:402 foundation_deck/model.py:108
+#: foundation_deck/model.py:404 foundation_deck/model.py:110
 msgid "Updates"
 msgstr "更新"
 
-#: foundation_deck/model.py:402 foundation_deck/model.py:113
+#: foundation_deck/model.py:404 foundation_deck/model.py:115
 msgid "System"
 msgstr "系统"
 
-#: foundation_deck/model.py:402
+#: foundation_deck/model.py:404
 msgid "Applications"
 msgstr "应用程序"
 
-#: foundation_deck/model.py:417
+#: foundation_deck/model.py:419
 msgid "Installed a system update"
 msgstr "已安装系统更新"
 
-#: foundation_deck/model.py:417
+#: foundation_deck/model.py:419
 msgid "Installed the newest system update"
 msgstr "已安装最新的系统更新"
 
-#: foundation_deck/model.py:418
+#: foundation_deck/model.py:420
 msgid "Changed which system starts"
 msgstr "已更改启动的系统"
 
-#: foundation_deck/model.py:418
+#: foundation_deck/model.py:420
 msgid "Chose the next start"
 msgstr "已选择下次启动"
 
-#: foundation_deck/model.py:419
+#: foundation_deck/model.py:421
 msgid "Emptied a slot"
 msgstr "已清空槽位"
 
-#: foundation_deck/model.py:419
+#: foundation_deck/model.py:421
 msgid "Changed the boot splash"
 msgstr "已更改启动画面"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Installed an application"
 msgstr "已安装应用程序"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Removed an application"
 msgstr "已移除应用程序"
 
-#: foundation_deck/model.py:420
+#: foundation_deck/model.py:422
 msgid "Updated applications"
 msgstr "已更新应用程序"
 
-#: foundation_deck/model.py:421
+#: foundation_deck/model.py:423
 msgid "Set up the application source"
 msgstr "已设置应用来源"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Installed an extension"
 msgstr "已安装扩展"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Removed an extension"
 msgstr "已移除扩展"
 
-#: foundation_deck/model.py:422
+#: foundation_deck/model.py:424
 msgid "Checked extensions"
 msgstr "已检查扩展"
 
-#: foundation_deck/model.py:423
+#: foundation_deck/model.py:425
 msgid "Added packages to a bundle"
 msgstr "已向捆绑包添加软件包"
 
-#: foundation_deck/model.py:423
+#: foundation_deck/model.py:425
 msgid "Installed a bundle"
 msgstr "已安装捆绑包"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Removed a bundle"
 msgstr "已移除捆绑包"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Updated bundles"
 msgstr "已更新捆绑包"
 
-#: foundation_deck/model.py:424
+#: foundation_deck/model.py:426
 msgid "Rebuilt bundles"
 msgstr "已重新构建捆绑包"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Changed a repository"
 msgstr "已更改软件仓库"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Added a repository"
 msgstr "已添加软件仓库"
 
-#: foundation_deck/model.py:425
+#: foundation_deck/model.py:427
 msgid "Removed a repository"
 msgstr "已移除软件仓库"
 
-#: foundation_deck/model.py:426
+#: foundation_deck/model.py:428
 msgid "Refreshed repositories"
 msgstr "已刷新软件仓库"
 
-#: foundation_deck/model.py:426
+#: foundation_deck/model.py:428
 msgid "Changed remote access"
 msgstr "已更改远程访问"
 
-#: foundation_deck/model.py:427
+#: foundation_deck/model.py:429
 msgid "Added an SSH key"
 msgstr "已添加 SSH 密钥"
 
-#: foundation_deck/model.py:427
+#: foundation_deck/model.py:429
 msgid "Removed an SSH key"
 msgstr "已移除 SSH 密钥"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Installed the system on a disk"
 msgstr "已将系统安装到磁盘"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Merged extensions"
 msgstr "已合并扩展"
 
-#: foundation_deck/model.py:428
+#: foundation_deck/model.py:430
 msgid "Unmerged extensions"
 msgstr "已取消合并扩展"
 
-#: foundation_deck/model.py:429
+#: foundation_deck/model.py:431
 msgid "Refreshed extensions"
 msgstr "已刷新扩展"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Failed"
 msgstr "失败"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Cancelled"
 msgstr "已取消"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Running"
 msgstr "运行中"
 
-#: foundation_deck/model.py:432
+#: foundation_deck/model.py:434
 msgid "Waiting"
 msgstr "等待中"
 
-#: foundation_deck/model.py:519 foundation_deck/model.py:208
+#: foundation_deck/model.py:521 foundation_deck/model.py:210
 msgid "Check to see whether an update is available."
 msgstr "检查是否有可用更新。"
 
-#: foundation_deck/model.py:520
+#: foundation_deck/model.py:522
 msgid "Your Ersa ID account on this computer."
 msgstr "您在这台计算机上的 Ersa ID 账户。"
 
-#: foundation_deck/model.py:521
+#: foundation_deck/model.py:523
 msgid "System-level software such as codecs and tools."
 msgstr "编解码器和工具等系统级软件。"
 
-#: foundation_deck/model.py:522
+#: foundation_deck/model.py:524
 msgid "Where the packages for bundles come from."
 msgstr "捆绑包的软件包来源。"
 
-#: foundation_deck/model.py:523
+#: foundation_deck/model.py:525
 msgid "Where applications come from."
 msgstr "应用程序的来源。"
 
-#: foundation_deck/model.py:524
+#: foundation_deck/model.py:526
 msgid "Everything the system image contains."
 msgstr "系统映像包含的全部内容。"
 
-#: foundation_deck/model.py:525
+#: foundation_deck/model.py:527
 msgid "The two system copies, so an update can fall back."
 msgstr "两份系统副本，以便更新后可以回退。"
 
-#: foundation_deck/model.py:526
+#: foundation_deck/model.py:528
 msgid "Whether your files are protected if someone takes the disk."
 msgstr ""
 
-#: foundation_deck/model.py:527
+#: foundation_deck/model.py:529
 msgid "How the computer starts up."
 msgstr "计算机的启动方式。"
 
-#: foundation_deck/model.py:528
+#: foundation_deck/model.py:530
 msgid "Sign in from another computer."
 msgstr "从另一台计算机登录。"
 
-#: foundation_deck/model.py:529
+#: foundation_deck/model.py:531
 msgid "Every setting, with what it does."
 msgstr "所有设置及其作用。"
 
-#: foundation_deck/model.py:530
+#: foundation_deck/model.py:532
 msgid "What the system did, and how it went."
 msgstr "系统执行过的操作及其结果。"
 
@@ -307,134 +307,138 @@ msgid "Version unknown"
 msgstr "版本未知"
 
 #: foundation_deck/model.py:39
+msgid "This device has one system image and no update slots"
+msgstr ""
+
+#: foundation_deck/model.py:41
 msgid "The running slot is unknown"
 msgstr "无法确定正在运行的槽位"
 
-#: foundation_deck/model.py:49
+#: foundation_deck/model.py:51
 msgid "Not checked"
 msgstr "未检查"
 
-#: foundation_deck/model.py:57
+#: foundation_deck/model.py:59
 msgid "An update is installed. Restart to start using it."
 msgstr "已安装更新。重启后即可开始使用。"
 
-#: foundation_deck/model.py:75
+#: foundation_deck/model.py:77
 msgid "The administrator's password was not given, so nothing was changed."
 msgstr "未提供管理员密码，因此没有进行任何更改。"
 
-#: foundation_deck/model.py:77
+#: foundation_deck/model.py:79
 msgid "Another change is in progress. Try again when it has finished."
 msgstr "另一项更改正在进行。请在其完成后重试。"
 
-#: foundation_deck/model.py:79
+#: foundation_deck/model.py:81
 msgid "This is not available on this system."
 msgstr "此系统不支持该功能。"
 
-#: foundation_deck/model.py:80
+#: foundation_deck/model.py:82
 msgid "That did not work."
 msgstr "操作未成功。"
 
-#: foundation_deck/model.py:101
+#: foundation_deck/model.py:103
 msgid "The failed version stays in its slot until the next update replaces it."
 msgstr "启动失败的版本会保留在其槽位中，直到下次更新将其替换。"
 
-#: foundation_deck/model.py:107
+#: foundation_deck/model.py:109
 msgid "Account"
 msgstr "账户"
 
-#: foundation_deck/model.py:108
+#: foundation_deck/model.py:110
 msgid "Software"
 msgstr "软件"
 
-#: foundation_deck/model.py:118
+#: foundation_deck/model.py:120
 msgid "History"
 msgstr "历史记录"
 
-#: foundation_deck/model.py:163
+#: foundation_deck/model.py:165
 msgid "Every restart starts that system until you choose another. A failed start is not rolled back automatically."
 msgstr "在您选择其他系统之前，每次重启都会启动该系统。启动失败不会自动回退。"
 
-#: foundation_deck/model.py:213
+#: foundation_deck/model.py:215
 msgid "Installing the update"
 msgstr ""
 
-#: foundation_deck/model.py:227
+#: foundation_deck/model.py:229
 msgid "never reported"
 msgstr ""
 
-#: foundation_deck/model.py:230 foundation_deck/model.py:328
+#: foundation_deck/model.py:232 foundation_deck/model.py:330
 msgid "just now"
 msgstr "刚刚"
 
-#: foundation_deck/model.py:270 foundation_deck/model.py:268
+#: foundation_deck/model.py:272 foundation_deck/model.py:270
 msgid "Not linked"
 msgstr ""
 
-#: foundation_deck/model.py:271 foundation_deck/pages.py:1191
+#: foundation_deck/model.py:273 foundation_deck/pages.py:1191
 msgid "Sign in to link this computer to your account."
 msgstr "登录以将这台计算机关联到您的账户。"
 
-#: foundation_deck/model.py:296
+#: foundation_deck/model.py:298
 msgid "This computer did not start through UEFI, so the boot splash cannot follow this choice."
 msgstr "这台计算机不是通过 UEFI 启动的，因此启动画面无法遵循此选择。"
 
-#: foundation_deck/model.py:339
+#: foundation_deck/model.py:341
 msgid "Give the repository a name."
 msgstr "请为软件仓库命名。"
 
-#: foundation_deck/model.py:341 foundation_deck/model.py:551
+#: foundation_deck/model.py:343 foundation_deck/model.py:553
 msgid "The address must start with https://."
 msgstr "地址必须以 https:// 开头。"
 
-#: foundation_deck/model.py:343
+#: foundation_deck/model.py:345
 msgid "Paste the repository's public signing key."
 msgstr "请粘贴软件仓库的公开签名密钥。"
 
-#: foundation_deck/model.py:360
+#: foundation_deck/model.py:362
 msgid "On"
 msgstr "开"
 
-#: foundation_deck/model.py:385
+#: foundation_deck/model.py:387
 msgid "Give the user name."
 msgstr "请输入用户名。"
 
-#: foundation_deck/model.py:388
+#: foundation_deck/model.py:390
 msgid "Paste a public key (a line starting with ssh-ed25519, ssh-rsa and so on)."
 msgstr "请粘贴公钥（以 ssh-ed25519、ssh-rsa 等开头的一行）。"
 
-#: foundation_deck/model.py:452
+#: foundation_deck/model.py:454
 msgid "this file"
 msgstr "此文件"
 
-#: foundation_deck/model.py:470 foundation_deck/model.py:64
+#: foundation_deck/model.py:472 foundation_deck/model.py:66
 msgid "Choose a file."
 msgstr "请选择一个文件。"
 
-#: foundation_deck/model.py:472
+#: foundation_deck/model.py:474
 msgid "That does not look like an RPM package."
 msgstr "这看起来不是 RPM 软件包。"
 
-#: foundation_deck/model.py:494
+#: foundation_deck/model.py:496
 msgid "This computer unlocks them by itself when it starts. Another computer, or a system nobody signed, cannot."
 msgstr ""
 
-#: foundation_deck/model.py:514
+#: foundation_deck/model.py:516
 msgid "Your files are encrypted"
 msgstr ""
 
-#: foundation_deck/model.py:549
+#: foundation_deck/model.py:551
 msgid "Give the source a short name: letters, digits, dots, dashes."
 msgstr "请为来源取一个简短的名称：字母、数字、点、短横线。"
 
-#: foundation_deck/model.py:553
+#: foundation_deck/model.py:555
 msgid "Paste the source's public signing key (an address that is not a .flatpakrepo file needs one)."
 msgstr "请粘贴来源的公开签名密钥（不是 .flatpakrepo 文件的地址需要提供）。"
 
-#: foundation_deck/model.py:570
+#: foundation_deck/model.py:572
 msgid "Applications from it are installed for everyone and run with the permissions they ask for. Check the fingerprint with the publisher."
 msgstr "来自该来源的应用程序会为所有用户安装，并以其请求的权限运行。请向发布者核对指纹。"
 
-#: foundation_deck/model.py:588
+#: foundation_deck/model.py:590
 msgid "Signed in"
 msgstr "已登录"
 
@@ -454,291 +458,291 @@ msgstr "正在运行"
 msgid "starts by default"
 msgstr "默认启动"
 
-#: foundation_deck/model.py:46
+#: foundation_deck/model.py:48
 msgid "This start was confirmed good"
 msgstr "本次启动已确认正常"
 
-#: foundation_deck/model.py:66
+#: foundation_deck/model.py:68
 msgid "That file does not exist."
 msgstr "该文件不存在。"
 
-#: foundation_deck/model.py:68
+#: foundation_deck/model.py:70
 msgid "That does not look like an update archive (.tar.zst)."
 msgstr "这看起来不是更新归档（.tar.zst）。"
 
-#: foundation_deck/model.py:153
+#: foundation_deck/model.py:155
 msgid "Start Once"
 msgstr "仅启动一次"
 
-#: foundation_deck/model.py:153
+#: foundation_deck/model.py:155
 msgid "Always Start"
 msgstr "始终启动"
 
-#: foundation_deck/model.py:161
+#: foundation_deck/model.py:163
 msgid "The next restart starts that system. The one after goes back to the usual choice."
 msgstr "下次重启将启动该系统，再下一次则恢复为通常的选择。"
 
-#: foundation_deck/model.py:176 foundation_deck/model.py:186
+#: foundation_deck/model.py:178 foundation_deck/model.py:188
 msgid "turned off"
 msgstr "已关闭"
 
-#: foundation_deck/model.py:183
+#: foundation_deck/model.py:185
 msgid "version unknown"
 msgstr "版本未知"
 
-#: foundation_deck/model.py:263
+#: foundation_deck/model.py:265
 msgid "Reporting is turned off."
 msgstr ""
 
-#: foundation_deck/model.py:265
+#: foundation_deck/model.py:267
 msgid "Linked to your account"
 msgstr ""
 
-#: foundation_deck/model.py:269
+#: foundation_deck/model.py:271
 msgid "Link this computer so it shows in your Ersa ID account."
 msgstr ""
 
-#: foundation_deck/model.py:304 foundation_deck/pages.py:563
+#: foundation_deck/model.py:306 foundation_deck/pages.py:563
 msgid "Name"
 msgstr "名称"
 
-#: foundation_deck/model.py:304
+#: foundation_deck/model.py:306
 msgid "Version"
 msgstr "版本"
 
-#: foundation_deck/model.py:305
+#: foundation_deck/model.py:307
 msgid "Architecture"
 msgstr "架构"
 
-#: foundation_deck/model.py:319 foundation_deck/model.py:538
+#: foundation_deck/model.py:321 foundation_deck/model.py:540
 msgid "signed"
 msgstr "已签名"
 
-#: foundation_deck/model.py:319 foundation_deck/model.py:538
+#: foundation_deck/model.py:321 foundation_deck/model.py:540
 msgid "not signed"
 msgstr "未签名"
 
-#: foundation_deck/model.py:320 foundation_deck/model.py:542
+#: foundation_deck/model.py:322 foundation_deck/model.py:544
 msgid "comes with the system"
 msgstr "系统自带"
 
-#: foundation_deck/model.py:320
+#: foundation_deck/model.py:322
 msgid "added by you"
 msgstr "由您添加"
 
-#: foundation_deck/model.py:322
+#: foundation_deck/model.py:324
 msgid "never refreshed"
 msgstr "从未刷新"
 
-#: foundation_deck/model.py:333
+#: foundation_deck/model.py:335
 msgid "{count} day ago"
 msgid_plural "{count} days ago"
 msgstr[0] "{count} 天前"
 
-#: foundation_deck/model.py:358
+#: foundation_deck/model.py:360
 msgid "Not available"
 msgstr "不可用"
 
-#: foundation_deck/model.py:358
+#: foundation_deck/model.py:360
 msgid "The SSH server is not part of this system."
 msgstr "此系统不包含 SSH 服务器。"
 
-#: foundation_deck/model.py:362
+#: foundation_deck/model.py:364
 msgid "On at the next start"
 msgstr "下次启动时开启"
 
-#: foundation_deck/model.py:364
+#: foundation_deck/model.py:366
 msgid "Off"
 msgstr "关"
 
-#: foundation_deck/model.py:458
+#: foundation_deck/model.py:460
 msgid "Missing: "
 msgstr "缺少："
 
-#: foundation_deck/model.py:458
+#: foundation_deck/model.py:460
 msgid "Missing library: "
 msgstr "缺少库："
 
-#: foundation_deck/model.py:459
+#: foundation_deck/model.py:461
 msgid "Would replace: "
 msgstr "将替换："
 
-#: foundation_deck/model.py:463
+#: foundation_deck/model.py:465
 msgid "Its install scripts are not run."
 msgstr "不会运行其安装脚本。"
 
-#: foundation_deck/model.py:485
+#: foundation_deck/model.py:487
 msgid "Your files are not encrypted"
 msgstr ""
 
-#: foundation_deck/model.py:486
+#: foundation_deck/model.py:488
 msgid "Anyone who has this computer's disk can read what is on it. Encryption is chosen when Ersa Compute Platform is installed."
 msgstr ""
 
-#: foundation_deck/model.py:496
+#: foundation_deck/model.py:498
 msgid "You enter your passphrase, or the recovery key, when the computer starts."
 msgstr ""
 
-#: foundation_deck/model.py:498
+#: foundation_deck/model.py:500
 msgid "You enter the recovery key when the computer starts."
 msgstr ""
 
-#: foundation_deck/model.py:500
+#: foundation_deck/model.py:502
 msgid "Unlock with this computer"
 msgstr ""
 
-#: foundation_deck/model.py:504
+#: foundation_deck/model.py:506
 msgid "Recovery key"
 msgstr ""
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "Passphrase"
 msgstr ""
 
-#: foundation_deck/model.py:540
+#: foundation_deck/model.py:542
 msgid "no apps installed"
 msgstr "未安装应用"
 
-#: foundation_deck/model.py:34 foundation_deck/model.py:22 foundation_deck/model.py:246
+#: foundation_deck/model.py:34 foundation_deck/model.py:22 foundation_deck/model.py:248
 msgid "Version {version}"
 msgstr "版本 {version}"
 
-#: foundation_deck/model.py:39
+#: foundation_deck/model.py:41
 msgid "Running from slot {slot}"
 msgstr "正从槽位 {slot} 运行"
 
-#: foundation_deck/model.py:57
+#: foundation_deck/model.py:59
 msgid "Version {version} is installed. Restart to start using it."
 msgstr "已安装版本 {version}。重启后即可开始使用。"
 
-#: foundation_deck/model.py:86
+#: foundation_deck/model.py:88
 msgid "{size:.1f} GB"
 msgstr "{size:.1f} GB"
 
-#: foundation_deck/model.py:86
+#: foundation_deck/model.py:88
 msgid "{size:.0f} MB"
 msgstr "{size:.0f} MB"
 
-#: foundation_deck/model.py:100
+#: foundation_deck/model.py:102
 msgid "Version {version} did not start, so the previous system was started instead. "
 msgstr "版本 {version} 未能启动，因此改为启动了之前的系统。"
 
-#: foundation_deck/model.py:109
+#: foundation_deck/model.py:111
 msgid "Bundles and Extensions"
 msgstr "捆绑包和扩展"
 
-#: foundation_deck/model.py:110
+#: foundation_deck/model.py:112
 msgid "Repositories"
 msgstr "软件仓库"
 
-#: foundation_deck/model.py:111
+#: foundation_deck/model.py:113
 msgid "Application Sources"
 msgstr "应用来源"
 
-#: foundation_deck/model.py:112
+#: foundation_deck/model.py:114
 msgid "Base Packages"
 msgstr "基础软件包"
 
-#: foundation_deck/model.py:114 foundation_deck/model.py:513
+#: foundation_deck/model.py:116 foundation_deck/model.py:515
 msgid "Encryption"
 msgstr ""
 
-#: foundation_deck/model.py:115
+#: foundation_deck/model.py:117
 msgid "Appearance"
 msgstr "外观"
 
-#: foundation_deck/model.py:116
+#: foundation_deck/model.py:118
 msgid "Remote Access"
 msgstr "远程访问"
 
-#: foundation_deck/model.py:117
+#: foundation_deck/model.py:119
 msgid "Advanced"
 msgstr "高级"
 
-#: foundation_deck/model.py:118
+#: foundation_deck/model.py:120
 msgid "Activity"
 msgstr "活动"
 
-#: foundation_deck/model.py:162
+#: foundation_deck/model.py:164
 msgid "Always start {name}?"
 msgstr "要始终启动 {name} 吗？"
 
-#: foundation_deck/model.py:173 foundation_deck/pages.py:698
+#: foundation_deck/model.py:175 foundation_deck/pages.py:698
 msgid "{count} package"
 msgid_plural "{count} packages"
 msgstr[0] "{count} 个软件包"
 
-#: foundation_deck/model.py:213
+#: foundation_deck/model.py:215
 msgid "Installing version {version}"
 msgstr ""
 
-#: foundation_deck/model.py:232
+#: foundation_deck/model.py:234
 msgid "{n} min ago"
 msgstr ""
 
-#: foundation_deck/model.py:234
+#: foundation_deck/model.py:236
 msgid "{n} h ago"
 msgstr ""
 
-#: foundation_deck/model.py:248
+#: foundation_deck/model.py:250
 msgid "Needed a fallback"
 msgstr ""
 
-#: foundation_deck/model.py:260
+#: foundation_deck/model.py:262
 msgid "The device key is sealed to this computer's security chip."
 msgstr ""
 
-#: foundation_deck/model.py:261
+#: foundation_deck/model.py:263
 msgid "The device key is kept in a file only the system can read."
 msgstr ""
 
-#: foundation_deck/model.py:330
+#: foundation_deck/model.py:332
 msgid "{count} minute ago"
 msgid_plural "{count} minutes ago"
 msgstr[0] "{count} 分钟前"
 
-#: foundation_deck/model.py:332
+#: foundation_deck/model.py:334
 msgid "{count} hour ago"
 msgid_plural "{count} hours ago"
 msgstr[0] "{count} 小时前"
 
-#: foundation_deck/model.py:366
+#: foundation_deck/model.py:368
 msgid "the firewall allows it"
 msgstr "防火墙允许"
 
-#: foundation_deck/model.py:366
+#: foundation_deck/model.py:368
 msgid "the firewall blocks it"
 msgstr "防火墙已阻止"
 
-#: foundation_deck/model.py:442
+#: foundation_deck/model.py:444
 msgid "{state}: {message}"
 msgstr "{state}：{message}"
 
-#: foundation_deck/model.py:444
+#: foundation_deck/model.py:446
 msgid "{state}: {step}"
 msgstr "{state}：{step}"
 
-#: foundation_deck/model.py:501
+#: foundation_deck/model.py:503
 msgid "On. The computer's security chip (TPM) releases the key, but only to a system signed by Ersa."
 msgstr ""
 
-#: foundation_deck/model.py:505
+#: foundation_deck/model.py:507
 msgid "Set. Keep your written copy somewhere safe, away from this computer."
 msgstr ""
 
-#: foundation_deck/model.py:506
+#: foundation_deck/model.py:508
 msgid "None. If this computer cannot unlock the files by itself, they cannot be opened."
 msgstr ""
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "Set."
 msgstr ""
 
-#: foundation_deck/model.py:507
+#: foundation_deck/model.py:509
 msgid "None."
 msgstr ""
 
-#: foundation_deck/model.py:510
+#: foundation_deck/model.py:512
 msgid "Security key"
 msgstr ""
 
@@ -747,61 +751,61 @@ msgid "{count} start attempt left"
 msgid_plural "{count} start attempts left"
 msgstr[0] "剩余 {count} 次启动尝试"
 
-#: foundation_deck/model.py:48
+#: foundation_deck/model.py:50
 msgid "Waiting to be confirmed ({count} attempts left)"
 msgstr "等待确认（剩余 {count} 次尝试）"
 
-#: foundation_deck/model.py:160
+#: foundation_deck/model.py:162
 msgid "Start {name} once?"
 msgstr "要仅启动一次 {name} 吗？"
 
-#: foundation_deck/model.py:197
+#: foundation_deck/model.py:199
 msgid "This turns on the package source: {sources}."
 msgstr "这将启用以下软件包源：{sources}。"
 
-#: foundation_deck/model.py:250
+#: foundation_deck/model.py:252
 msgid "Update failed"
 msgstr ""
 
-#: foundation_deck/model.py:322
+#: foundation_deck/model.py:324
 msgid "refreshed {age}"
 msgstr "{age}刷新"
 
-#: foundation_deck/model.py:457
+#: foundation_deck/model.py:459
 msgid "{name} does not fit this system."
 msgstr "{name} 不适用于此系统。"
 
-#: foundation_deck/model.py:502
+#: foundation_deck/model.py:504
 msgid "Off. This computer's security chip is not used."
 msgstr ""
 
-#: foundation_deck/model.py:503
+#: foundation_deck/model.py:505
 msgid "Off. This computer has no usable security chip (TPM)."
 msgstr ""
 
-#: foundation_deck/model.py:540
+#: foundation_deck/model.py:542
 msgid "{count} app installed"
 msgid_plural "{count} apps installed"
 msgstr[0] "已安装 {count} 个应用"
 
-#: foundation_deck/model.py:207
+#: foundation_deck/model.py:209
 msgid "Version {version} is available"
 msgstr "版本 {version} 可用"
 
-#: foundation_deck/model.py:510
+#: foundation_deck/model.py:512
 msgid "{count} security key can unlock the files."
 msgid_plural "{count} security keys can unlock the files."
 msgstr[0] ""
 
-#: foundation_deck/model.py:513
+#: foundation_deck/model.py:515
 msgid "LUKS2, {cipher}"
 msgstr ""
 
-#: foundation_deck/model.py:455
+#: foundation_deck/model.py:457
 msgid "{name} {version} fits this system."
 msgstr "{name} {version} 适用于此系统。"
 
-#: foundation_deck/model.py:436
+#: foundation_deck/model.py:438
 msgid "Job"
 msgstr "任务"
 

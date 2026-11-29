@@ -249,15 +249,18 @@ def discover(paths, machine=None):
 
 def boot_state(paths):
     efivars = paths["efivars"]
-    state = {"efi": efi.booted_with_efi(efivars), "running_slot": "", "running_version": "", "running_device": "",
+    state = {"efi": efi.booted_with_efi(efivars), "slots": False, "running_slot": "", "running_version": "", "running_device": "",
              "selected_entry": "", "default_entry": "", "tries_left": -1, "tries_done": 0,
              "assessment": "unknown"}
     state["selected_entry"] = efi.read_loader_variable("LoaderEntrySelected", efivars) or ""
     state["default_entry"] = efi.read_loader_variable("LoaderEntryDefault", efivars) or ""
+    # a device with one system image has no slots, but it still runs a version
+    state["running_version"] = osinfo.os_release(paths["os_release"]).get("IMAGE_VERSION") or ""
     try:
         layout = discover(paths)
     except Unavailable:
         return state
+    state["slots"] = True
     if layout.running is not None:
         state["running_slot"] = layout.running.name
         state["running_version"] = layout.running.version

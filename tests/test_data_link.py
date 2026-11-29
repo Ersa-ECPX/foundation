@@ -1,5 +1,6 @@
 """/usr/libexec/ecp/data-link: the data volume is the one on the disk the system started from, whatever else carries the same label."""
 
+import glob
 import os
 import re
 import subprocess
@@ -18,6 +19,7 @@ class Machine:
     """A fake /sys, /dev and EFI variable directory: disks with partitions that have names, and what the boot loader recorded."""
 
     def __init__(self):
+        self.cmdline = None
         self.tmp = tempfile.TemporaryDirectory()
         self.root = self.tmp.name
         for sub in ("sys/devices/pci", "sys/class/block", "dev/disk/by-partuuid", "efivars", "run"):
@@ -66,7 +68,7 @@ class Machine:
     extra = None
 
     def run(self, wait=1):
-        env = dict(os.environ, ECP_EFIVARS=self.path("efivars"), ECP_SYSFS=self.path("sys"), ECP_DEV=self.path("dev"),
+        env = dict(os.environ, ECP_CMDLINE=self.cmdline or self.path("no-cmdline"), ECP_EFIVARS=self.path("efivars"), ECP_SYSFS=self.path("sys"), ECP_DEV=self.path("dev"),
                    ECP_RUN=self.path("run/ecp"), ECP_WAIT=str(wait), ECP_EXTRA=self.extra or self.path("no-extra"))
         if self.cryptsetup:
             env["ECP_CRYPTSETUP"] = self.cryptsetup
@@ -208,11 +210,44 @@ class Units(unittest.TestCase):
         self.assertIn("Before=sysroot-var.mount sysroot-home.mount", unit)
 
     def test_no_label_is_used_on_the_kernel_command_line(self):
-        for path in ("mkosi.conf", "mkosi.conf.d/10-x86-64.conf", "mkosi.conf.d/10-arm64.conf", "mkosi.profiles/installer/mkosi.conf"):
+        # the kernel command line is written per device now (devices/<device>/mkosi.conf.d/00-device.conf, from device.toml)
+        paths = ["mkosi.conf", "mkosi.profiles/installer/mkosi.conf"]
+        paths += [os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "devices", "*", "mkosi.conf.d", "00-device.conf"))]
+        self.assertGreater(len(paths), 2, "no device configuration found")
+        for path in paths:
             with open(os.path.join(ROOT, path), encoding="utf-8") as handle:
                 text = "\n".join(line for line in handle.read().splitlines() if not line.lstrip().startswith("#"))
             self.assertNotRegex(text, r"mount-extra=LABEL=", path)
         self.assertFalse(os.path.exists(os.path.join(ROOT, "mkosi.conf.d", "30-data-mounts.conf")))
+
+    def test_a_volume_named_on_the_kernel_command_line_is_used_without_a_boot_loader_record(self):
+        m = Machine()
+        os.makedirs(m.path("dev/disk/by-partlabel"))
+        open(m.path("dev/disk/by-partlabel/userdata"), "w").close()
+        m.cmdline = m.path("cmdline")
+        with open(m.cmdline, "w") as f:
+            f.write("ro quiet ecp.data=/dev/disk/by-partlabel/userdata root=/dev/mapper/root\n")
+        result = m.run()          # no EFI variable exists in this machine
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(os.path.realpath(os.readlink(m.path("run/ecp/data"))), os.path.realpath(m.path("dev/disk/by-partlabel/userdata")))
+
+    def test_a_named_volume_outside_dev_is_refused(self):
+        m = Machine()
+        m.cmdline = m.path("cmdline")
+        with open(m.cmdline, "w") as f:
+            f.write("ecp.data=/etc/passwd\n")
+        result = m.run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("under /dev", result.stderr)
+
+    def test_a_named_volume_that_never_appears_fails(self):
+        m = Machine()
+        m.cmdline = m.path("cmdline")
+        with open(m.cmdline, "w") as f:
+            f.write("ecp.data=/dev/disk/by-partlabel/userdata\n")
+        result = m.run(wait=1)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not appear", result.stderr)
 
     def test_the_variable_is_the_one_systemd_boot_sets(self):
         self.assertIn(VARIABLE, open(SCRIPT, encoding="utf-8").read())
