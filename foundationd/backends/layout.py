@@ -1,20 +1,48 @@
 """The disk layout of an installed system, in one place.
 
-`systemd-repart` definitions are generated from these constants when a system is deployed to a disk
-(deploy.py). They must match `mkosi.repart.system/` (the layout of the normal image); a test compares
-the two so they cannot drift apart silently.
+`systemd-repart` definitions are generated from these numbers when a system is deployed to a disk (deploy.py). The numbers are not
+written here: the image build writes them from the device's `device.toml` ([storage.gpt]) to /usr/share/foundation/disk.json, the
+same numbers it makes the image's own disk from, so the two cannot differ. FOUNDATION_DISK names another file (tests, development).
 """
+
+import json
+import os
 
 MIB = 1024 * 1024
 GIB = 1024 * MIB
-
-ESP = 1 * GIB
-RECOVERY = 2 * GIB
-ROOT_SLOT = 8 * GIB
-VERITY_SLOT = 96 * MIB           # the dm-verity hash tree of one root slot (about 65 MiB for 8 GiB)
-DATA_MIN = 10 * GIB              # the data volume has no maximum: it takes the rest of the disk
 OVERHEAD = 16 * MIB              # partition tables and alignment
-MIN_DISK = ESP + RECOVERY + 2 * (ROOT_SLOT + VERITY_SLOT) + DATA_MIN + OVERHEAD
+DISK_FILE = "/usr/share/foundation/disk.json"
+
+
+class LayoutUnknown(RuntimeError):
+    """The image carries no description of its disk."""
+
+
+_cache = {}
+
+
+def _numbers():
+    path = os.environ.get("FOUNDATION_DISK", DISK_FILE)
+    if path not in _cache:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+            _cache[path] = {key: int(data[key]) for key in ("esp", "recovery", "root", "verity", "data_min")}
+        except (OSError, ValueError, KeyError) as error:
+            raise LayoutUnknown(f"the disk layout is not known: cannot read {path} ({error}); it is written into the image from device.toml") from None
+    return _cache[path]
+
+
+def __getattr__(name):
+    """ESP, RECOVERY, ROOT_SLOT, VERITY_SLOT, DATA_MIN and MIN_DISK, read from the file when first used."""
+    n = _numbers if name in ("ESP", "RECOVERY", "ROOT_SLOT", "VERITY_SLOT", "DATA_MIN", "MIN_DISK") else None
+    if n is None:
+        raise AttributeError(name)
+    d = n()
+    values = {"ESP": d["esp"], "RECOVERY": d["recovery"], "ROOT_SLOT": d["root"], "VERITY_SLOT": d["verity"], "DATA_MIN": d["data_min"]}
+    values["MIN_DISK"] = d["esp"] + d["recovery"] + 2 * (d["root"] + d["verity"]) + d["data_min"] + OVERHEAD
+    return values[name]
+
 
 # Slot labels never change (docs/features/dm-verity.md): what a slot holds is named by the root hash, which sets the
 # partition UUIDs. The installer medium's own root is labelled differently, so it is never taken for a slot.
@@ -23,6 +51,7 @@ VERITY_LABELS = ("ecp-verity-a", "ecp-verity-b")
 
 
 def rows():
+    ESP, RECOVERY, ROOT_SLOT, VERITY_SLOT = (__getattr__(n) for n in ("ESP", "RECOVERY", "ROOT_SLOT", "VERITY_SLOT"))
     """The planned partitions, in order: (label, size in bytes or None for 'the rest', note)."""
     return [
         ("ECP-ESP", ESP, "boot loader and the kernel image"),
@@ -41,6 +70,7 @@ def definitions(esp_source, seed_source, root_uuid, verity_uuid, data="plain"):
     of the root hash, which is how the kernel image (whose command line names the hash) finds them (see verity.py).
     `data` is "plain" (the data volume as it always was), "encrypted" (a LUKS2 volume, made with a key file: see encryption.py) or
     "none" (left out: an encrypted volume is added by a second, online run of systemd-repart)."""
+    ESP, RECOVERY, ROOT_SLOT, VERITY_SLOT, DATA_MIN = (__getattr__(n) for n in ("ESP", "RECOVERY", "ROOT_SLOT", "VERITY_SLOT", "DATA_MIN"))
     result = {
         "00-esp.conf": f"""[Partition]
 Type=esp

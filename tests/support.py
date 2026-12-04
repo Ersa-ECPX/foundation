@@ -6,6 +6,9 @@ import struct
 import subprocess
 import tempfile
 
+# The disk layout comes from the image build (device.toml); tests use the generic PC's numbers.
+os.environ.setdefault("FOUNDATION_DISK", os.path.join(os.path.dirname(os.path.abspath(__file__)), "disk.json"))
+
 ROOT_TYPE = "4f68bce3-e8cd-4db1-96e7-fbcaf984b709"
 VERITY_TYPE = "2c7357ed-ebd2-46d9-aec1-23d437ec2bf5"
 ESP_TYPE = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"

@@ -279,32 +279,25 @@ class Install(Medium):
         self.assertEqual(os.listdir(staging), [])
 
 
-class LayoutDrift(unittest.TestCase):
-    def test_matches_build_layout(self):
-        root = os.path.join(os.environ.get("ECP_MKOSI_DIR", ""), "mkosi.repart.system")
-        if not os.environ.get("ECP_MKOSI_DIR") or not os.path.isdir(root):
-            self.skipTest("set ECP_MKOSI_DIR to an ecp-mkosi checkout")
-        built = {}
-        for name in sorted(os.listdir(root)):
-            with open(os.path.join(root, name)) as handle:
-                text = handle.read()
-            fields = dict(l.split("=", 1) for l in text.splitlines() if "=" in l and not l.startswith("#"))
-            built[fields.get("Label", name)] = fields
-        made = layout.definitions("/e", "/s", "r", "v")
-        generated = {}
-        for text in made.values():
-            fields = dict(l.split("=", 1) for l in text.splitlines() if "=" in l)
-            generated[fields["Label"]] = fields
-        self.assertEqual(set(generated), set(built), "the installer's layout and the built image's must have the same partitions")
-        for label, fields in generated.items():
-            for key in ("Type", "SizeMinBytes", "SizeMaxBytes", "Format"):
-                if key in fields and key in built[label]:
-                    expected = built[label][key]
-                    size = lambda v: int(v[:-1]) * {"G": 1024 ** 3, "M": 1024 ** 2}[v[-1]] if v[-1:] in "GM" else int(v)
-                    if key.startswith("Size"):
-                        self.assertEqual(int(fields[key]), size(expected), (label, key))
-                    else:
-                        self.assertEqual(fields[key], expected, (label, key))
+class LayoutFile(unittest.TestCase):
+    def test_numbers_come_from_the_file_and_a_missing_file_is_named(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "disk.json")
+            with open(path, "w") as handle:
+                json.dump({"esp": 1, "recovery": 2, "root": 3, "verity": 4, "data_min": 5}, handle)
+            old = os.environ["FOUNDATION_DISK"]
+            try:
+                os.environ["FOUNDATION_DISK"] = path
+                self.assertEqual((layout.ESP, layout.RECOVERY, layout.ROOT_SLOT, layout.VERITY_SLOT, layout.DATA_MIN), (1, 2, 3, 4, 5))
+                self.assertEqual(layout.MIN_DISK, 1 + 2 + 2 * (3 + 4) + 5 + layout.OVERHEAD)
+                os.environ["FOUNDATION_DISK"] = os.path.join(tmp, "missing.json")
+                with self.assertRaisesRegex(layout.LayoutUnknown, "disk layout is not known"):
+                    layout.ESP
+            finally:
+                os.environ["FOUNDATION_DISK"] = old
+
 
 
 if __name__ == "__main__":

@@ -508,7 +508,7 @@ class ArchiveScript(Base):
             handle.write(self.uki())
         subprocess.run([sys.executable, script, "0.3.0", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out")],
                        check=True, capture_output=True)
-        archive = os.path.join(work, "out", "ecp_0.3.0-x86_64.tar.zst")
+        archive = os.path.join(work, "out", "ecp_0.3.0-pc-x86-64.tar.zst")
         result = self.install(archive)
         self.assertEqual((result["version"], result["label"]), ("0.3.0", "ecp-root-b"))
         self.assertEqual(self.part_bytes(4, len(self.tree)), self.tree)
@@ -548,7 +548,7 @@ class ArchiveScript(Base):
             self.skipTest("scripts/ is not part of this checkout")
         subprocess.run([sys.executable, script, "0.3.0", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out"), *extra],
                        check=True, capture_output=True, env={**os.environ, **(env or {})})
-        return os.path.join(work, "out", "ecp_0.3.0-x86_64.tar.zst")
+        return os.path.join(work, "out", "ecp_0.3.0-pc-x86-64.tar.zst")
 
     @unittest.skipUnless(GPG, "needs gpg")
     def test_a_signed_archive_verifies_against_the_installed_key(self):

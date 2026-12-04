@@ -210,14 +210,18 @@ class Units(unittest.TestCase):
         self.assertIn("Before=sysroot-var.mount sysroot-home.mount", unit)
 
     def test_no_label_is_used_on_the_kernel_command_line(self):
-        # the kernel command line is written per device now (devices/<device>/mkosi.conf.d/00-device.conf, from device.toml)
+        # the kernel command line is a device's boot.cmdline in device.toml
+        import tomllib
         paths = ["mkosi.conf", "mkosi.profiles/installer/mkosi.conf"]
-        paths += [os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "devices", "*", "mkosi.conf.d", "00-device.conf"))]
-        self.assertGreater(len(paths), 2, "no device configuration found")
         for path in paths:
             with open(os.path.join(ROOT, path), encoding="utf-8") as handle:
                 text = "\n".join(line for line in handle.read().splitlines() if not line.lstrip().startswith("#"))
             self.assertNotRegex(text, r"mount-extra=LABEL=", path)
+        manifests = glob.glob(os.path.join(ROOT, "devices", "*", "device.toml"))
+        self.assertTrue(manifests, "no device manifest found")
+        for path in manifests:
+            with open(path, "rb") as handle:
+                self.assertNotRegex(" ".join(tomllib.load(handle).get("boot", {}).get("cmdline", [])), r"mount-extra=LABEL=", path)
         self.assertFalse(os.path.exists(os.path.join(ROOT, "mkosi.conf.d", "30-data-mounts.conf")))
 
     def test_a_volume_named_on_the_kernel_command_line_is_used_without_a_boot_loader_record(self):
