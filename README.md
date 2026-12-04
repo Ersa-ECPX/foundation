@@ -4,15 +4,14 @@
 service behind it. Together they are the single supported way to inspect and change the operating
 system: boot slots, applications, compatibility packages, system extensions and settings.
 
-This repository holds the sources of `foundation`, `foundationd` and the graphical installer
-(`foundation_installer`). It is one of three repositories of the Ersa Compute Platform:
-`ecp-mkosi` (the image build, architecture documentation and scripts), `packages` (RPM specs and
-the CI that builds the RPM repository) and this one. The rest of this document is unchanged from
-before the split: it describes the whole of foundation, and its "Repository map" is relative to this
-repository's root.
+This repository holds the sources of `foundation` (the command line), `foundationd` (the service), Deck (`foundation_deck`, the
+management window) and the graphical installer (`foundation_installer`). It is one of three repositories of the Ersa Compute
+Platform: `ecp-mkosi` (the image build, device descriptions, scripts and the documentation under `docs/`, start at
+`docs/guide/overview.md`), `packages` (RPM specs and the CI that builds the RPM repository) and this one. Paths below are relative to
+this repository's root.
 
 ```
- foundation (CLI)   installer app   recovery UI   settings app        <- clients, no policy
+ foundation (CLI)   Deck (window)   installer app   future clients        <- clients, no policy
         \                |              |              /
          +---------------+--------------+-------------+
                      system bus: org.ersa.Foundation1                 <- the contract (one XML file)
@@ -55,10 +54,11 @@ In text a person reads (command output, help, prompts, package descriptions) the
 7. [Running it on your machine](#running-it-on-your-machine)
 8. [Testing](#testing)
 9. [Adding a feature](#adding-a-feature)
-10. [Packaging and the image](#packaging-and-the-image)
-11. [API reference](#api-reference)
-12. [Verification status](#verification-status)
-13. [Troubleshooting](#troubleshooting)
+10. [Where the numbers come from: the disk description](#where-the-numbers-come-from-the-disk-description)
+11. [Packaging and the image](#packaging-and-the-image)
+12. [API reference](#api-reference)
+13. [Verification status](#verification-status)
+14. [Troubleshooting](#troubleshooting)
 
 ## A tour of the command line
 
@@ -310,26 +310,38 @@ foundation/
   foundation/              the command line (a client; no system logic)
     cli.py                 commands, previews, job following, error hints
     client.py              the D-Bus client: calls, jobs, signal replay, file descriptors
-    ui.py                  terminal output: colour, tables, progress bar, confirmations
+    ui.py i18n.py          terminal output (colour, tables, progress, confirmations); gettext
+    identity.py            Ersa ID: OpenID Connect client (discovery, device flow, refresh, sign-out); stdlib only
+    devices.py             the person's side of linking a computer (challenge, registration, unlink)
+    fetch.py gbackend.py recovery.py   downloads (https rule), the GObject helpers, the recovery client
   foundationd/             the service
     service.py             D-Bus objects, dispatch, authorization, jobs, staging, idle exit
-    jobs.py                jobs, locks, worker processes, persistence, queries
-    workerlib.py           the worker protocol and runtime (shared with the broker)
+    jobs.py workerlib.py   jobs, locks, worker processes, persistence; the worker protocol and runtime
     auth.py                polkit (async, fail closed) and test authorizers
-    config.py schema.py    layered settings with a schema; state.py machine state
-    paths.py variants.py errors.py
+    config.py schema.py state.py     layered settings with a schema; machine state
+    paths.py variants.py errors.py   where things are (injectable for tests); errors that reach D-Bus by name
     api/                   one module per interface: validate, authorize, start a worker
     workers/               one module per job kind: thin wrappers around backends
     backends/              the real work, with injected paths and runners so tests can fake them
-      slots.py gpt.py verity.py efi.py      boot slots
-      compat.py cpio.py elf.py           compatibility packages
-      extensions.py flatpak.py osinfo.py runner.py
+      slots.py gpt.py verity.py efi.py splash.py         boot slots, partition table, dm-verity naming, EFI variables
+      updates.py feed.py ota.py                           system updates: archive checks, slot writes, the feed
+      deploy.py layout.py preseed.py encryption.py        install on a disk; the disk description; unattended installs; LUKS
+      flatpak.py                                          applications (libflatpak)
+      compat.py bundles.py repos.py extensions.py         RPM bundles as system extensions, repositories
+      cpio.py elf.py richdeps.py scriptlets.py sellabel.py postmerge.py   what compat reads and generates
+      devices.py                                          the device key, the link, the signed check-in, the host name
+      provisioning.py remote.py osinfo.py runner.py       first-boot state, SSH, os-release, the command runner
+  foundation_deck/         Deck: app.py, pages.py (one class per page), model.py (data and decisions, no GTK), tasks.py, icons.py
+  foundation_installer/    the installer: app.py (GTK), model.py (decisions)
   data/
     dbus/                  org.ersa.Foundation1.xml (THE CONTRACT), bus policy, activation file
     polkit/                the polkit actions
-    systemd/               foundationd.service
-    libexec/               foundationd and foundationd-worker launchers
+    systemd/ systemd-user/ foundationd.service, the update and bundle units; user units (sign-in offer, provisioning, update notice)
+    libexec/               launchers and helpers: foundationd, foundationd-worker, foundation-autoupdate, foundation-devices-online, ...
+    networkmanager/        90-foundation-devices: starts a check-in when the network comes up
     config/schema.d/       settings schema
+    keys/                  the trusted image-update and repository keys
+    repos.d/ catalog.d/ post-merge.d/ live/ applications/ icons/ po/
   tests/                   see Testing
   bin/foundation           the launcher installed as /usr/bin/foundation
 ```
@@ -362,28 +374,30 @@ and `--root-path` at a fake system (see `tests/support.py`) to try the slot code
 ## Testing
 
 ```sh
-cd foundation && python3 -m unittest discover -s tests          # about a minute
-python3 -m unittest tests.test_backends                         # one file
+cd foundation && python3 -m unittest discover -s tests          # about 2.5 minutes, 860+ tests, 80 skipped without a display or tools
+python3 -m unittest discover -s tests -p 'test_deploy.py'       # one file (tests import each other: always use discover)
 ```
 
-| File | What it proves |
-| --- | --- |
-| `test_foundationd_config.py` | schema, layered settings, atomic writes, machine state |
-| `test_foundationd_bus.py` | the contract on a real private bus; polkit allow/deny/fail/missing against a fake polkitd; the in-flight counter; idle exit |
-| `test_foundationd_jobs.py` | steps, progress and signals, failure and crash, cancellation and the point of no return, locks, queries, validation, staged descriptors, persistence, idle with a job running, reboot through a fake logind |
-| `test_foundationd_boot.py` | the real boot workers through D-Bus on a real GPT image: state, selection, copy, release, refusals |
-| `test_backends.py` | GPT parsing against `sfdisk` images, the PE edit (also read back with `objcopy`), the ELF reader (against `readelf`), the safe cpio, the whole slot logic including a corrupted copy |
-| `test_compat.py` | a real RPM through inspect, install, merge failure rollback, remove, revalidate |
-| `test_apps.py` | the libflatpak backend against a fake library module |
-| `test_cli.py` | the real CLI as a process: output, `--json`, exit codes, Ctrl-C, confirmations, every slot command |
-| `test_foundation.py` | terminal output, rendering helpers, the parser |
+Run it from `foundation/` with `tests/` as the start directory (the files import `support`). The suite needs no root, no real disk and
+no real system bus.
 
-How the fakes work: `tests/support.py` builds a **real** GPT disk image with `sfdisk`, a fake
-`/sys`, `mountinfo`, EFI variable directory and ESP, and a `SliceFile` that stands in for a partition
-device. `tests/scripted_worker.py` replaces chosen worker kinds with scripted behaviour (sleep, crash,
-commit, fail) so the job machinery is tested through the real API. `tests/fake_polkit.py`,
-`fake_logind.py` and `fake_bootctl.py` stand in for those services. Tests needing a tool that is
-absent (`sfdisk`, `rpm`, a built RPM) skip rather than fail.
+| Area | Files | What they prove |
+| --- | --- | --- |
+| The service | `test_foundationd_config`, `_bus`, `_jobs`, `_boot`, `test_auth` | schema and layered settings; the contract on a real private bus; polkit allow, deny, fail and missing against a fake polkitd; steps, progress, failure, crash, cancellation, the point of no return, locks, persistence |
+| Boot and slots | `test_backends`, `test_verity`, `test_trial_boot`, `test_splash` | GPT parsing against `sfdisk` images, the PE edit, dm-verity naming, the boot-assessment files, the splash |
+| Updates | `test_updates`, `test_update_signing`, `test_update_download`, `test_feed`, `test_autoupdate` | the archive checks, slot writes and next boot; only a good signature by a currently valid key counts; which addresses are accepted; the feed |
+| Install | `test_deploy`, `test_deploy_firmware`, `test_preseed`, `test_installer`, `test_data_link` | the plan, the writes, the firmware entry, unattended installs, the installer window, finding the data volume |
+| Software | `test_apps`, `test_apps_remotes`, `test_compat`, `test_bundles`, `test_repos`, `test_richdeps`, `test_scriptlets`, `test_sellabel`, `test_postmerge`, `test_default_apps` | Flatpak against a fake library; real RPMs through inspect, install, rollback and remove; repositories and signatures |
+| Identity | `test_identity`, `test_devices`, `test_devices_client`, `test_devices_online`, `test_provisioning`, `test_remote` | the OpenID Connect client against a fake provider; the device key, link, signed check-in and host name; the network hook; first-boot state; SSH |
+| Clients | `test_cli`, `test_cli_signatures`, `test_foundation`, `test_deck`, `test_i18n` | the real CLI as a process; every D-Bus call matches the contract's signature; Deck's decisions without a display; translations |
+| Repository | `test_security_dir`, `test_wiki` | the key-directory script; the documentation generator |
+
+How the fakes work: `tests/support.py` builds a **real** GPT disk image with `sfdisk`, a fake `/sys`, `mountinfo`, EFI variable
+directory and ESP, and a `SliceFile` that stands in for a partition device. It also points `FOUNDATION_DISK` at `tests/disk.json`, the
+generic PC's disk description. `tests/scripted_worker.py` replaces chosen worker kinds with scripted behaviour (sleep, crash, commit,
+fail) so the job machinery is tested through the real API. `fake_polkit.py`, `fake_logind.py` and `fake_bootctl.py` stand in for those
+services. Tests needing a tool that is absent (`sfdisk`, `rpm`, `systemd-creds`, a display) skip rather than fail. A test that touches a real
+TPM runs only with `ECP_TEST_REAL_TPM=1`.
 
 **Never point a test at a real disk.** Nothing in the suite does.
 
@@ -424,6 +438,15 @@ Worked example: a hypothetical `Boot.Ping` job. Follow the same order for anythi
 8. **Packaging**: new files under existing directories are picked up by the spec's globs; a new
    directory needs a line in `foundation.spec` (in the `packages` repository, `foundation/foundation.spec`).
 
+## Where the numbers come from: the disk description
+
+`foundationd/backends/layout.py` does not hold partition sizes. The image build writes
+`/usr/share/foundation/disk.json` (`esp`, `recovery`, `root`, `verity`, `data_min` in bytes, and `slots`) from the device's
+`device.toml` (`[storage.gpt]` in `ecp-mkosi`), the same numbers it makes the image's own disk from, so an installer and an image cannot
+disagree. `layout.ESP`, `ROOT_SLOT` and the others are read from that file the first time they are used; `FOUNDATION_DISK` names another
+file (the tests use `tests/disk.json`). A missing or unreadable file raises `layout.LayoutUnknown`, naming the path. Labels
+(`ECP-ESP`, `ecp-root-a`, ...) stay in `layout.py`: slots are found by them. A change to a size is a change to `device.toml`, never here.
+
 ## Packaging and the image
 
 This repository is the source of the RPMs `foundation` (the CLI), `foundationd` (the service) and
@@ -432,12 +455,11 @@ its `Source0` is the GitHub archive of a version tag (`v<Version>`) of this repo
 needs the tag `v<Version>` here before the RPMs can be built. The spec's `%check` runs this test suite.
 The image repository (`ecp-mkosi`) installs the RPMs from `mkosi.packages/`.
 
-Some tests need files from other repositories: the kernel command line in `mkosi.conf.d`, the
-`mkosi.repart.system` layout, `scripts/build-wiki`, `docs/` or a built RPM (all in `ecp-mkosi`), and the
-boot splash sources (in `packages`). They are skipped unless `ECP_MKOSI_DIR` points at an `ecp-mkosi`
-checkout (for the wiki test, one that has this repository checked out as `foundation/`) and
-`ECP_PACKAGES_DIR` at a `packages` checkout. `ecp-mkosi` is where they are expected to run, so a
-change to the layout or the command line is caught there.
+Some tests read files from other repositories: the boot-assessment units under `software/boot/uefi/mkosi.extra`, the kernel command
+lines in `devices/*/device.toml`, `scripts/build-wiki`, `scripts/make-update-archive` and `docs/` (all in `ecp-mkosi`, which is the parent
+directory when this repository is checked out as `ecp-mkosi/foundation/`), and the boot splash sources (in `packages`). They are skipped
+when those files are not there. `ecp-mkosi` also tests that `tests/disk.json` equals what the generic PC's `device.toml` renders, so a
+change to the disk sizes is caught there.
 
 `foundationd.service` is a `Type=dbus` unit with `StateDirectory=foundation` and
 `ConfigurationDirectory=foundation`. It deliberately uses **no mount-namespace sandboxing**
@@ -452,86 +474,59 @@ Runtime dependencies are in the spec: `python3-gobject`, `polkit`, `dbus-1`, `rp
 
 ## API reference
 
-Full detail, with field lists, is in `data/dbus/org.ersa.Foundation1.xml`.
+Full detail, with field lists, is in `data/dbus/org.ersa.Foundation1.xml` (the contract; `Foundation1` changes only additively).
+`GetXxx`, `List`, `Search`, `Status` style reads need no authorization; the rest ask polkit. Methods that change the system start a job.
 
-| Interface | Reads (no authorization) | Changes (job) | Polkit action | Lock |
+| Interface | Reads | Changes | Polkit action | Lock |
 | --- | --- | --- | --- | --- |
-| `Manager` | `GetStatus`, `GetSystemInfo`, `ListBasePackages`, `ListJobs` | `CheckProvisioning` (records evidence; no authorization) | | |
-| | | `CompleteProvisioning` (one-way latch) | `provision` | |
-| `Config` | `Get`, `List`, `Describe` | `Set`, `Reset` (immediate) | `config` | |
+| `Manager` | `GetStatus`, `GetSystemInfo`, `GetEncryptionStatus`, `ListBasePackages`, `ListJobs`, `CheckProvisioning` | `CompleteProvisioning` (one-way latch) | `provision` | |
 | `Job` | properties, `Logs` | `Cancel` | `jobs` | |
-| `Boot` | `GetBootState`, `GetSlots` | `SetDefaultSlot`, `SetNextBoot` | `boot` | `slots` |
-| | | `ReleaseSlot` | `slots` (always asks) | `slots` |
-| | | `Reboot`, `RebootToFirmware` (immediate, via logind) | `boot` | |
-| `Apps` | `ListInstalled`, `Search`, `GetInfo` | `SetupRemote`, `Install`, `Remove`, `Update` | `apps` | `flatpak` |
-| `Compat` | `Inspect`, `List` | `Install`, `Remove`, `Revalidate` | `compat` | `extensions` |
+| `Config` | `Get`, `List`, `Describe` | `Set`, `Reset` | `config` | |
+| `Boot` | `GetBootState`, `GetSlots`, `GetSplash` | `SetDefaultSlot`, `SetNextBoot`, `Reboot`, `RebootToFirmware` | `boot` | `slots` for the slot changes |
+| | | `ReleaseSlot` (always asks) | `slots` | `slots` |
+| | | `SetSplash` | `splash` (no prompt in an active session) | |
+| `Updates` | `Check`, `Available`, `Pending` | `Install`, `InstallLatest`, `InstallLatestUnsigned`, `Restart` | `updates` | `slots`, `extensions`, `repos` |
+| `Deploy` | `ListDisks`, `PlanDeploy`, `CheckPreseed` | `Deploy`, `DeployPreseeded`, `DeployEncrypted` | `deploy` (always asks) | `disk` |
+| `Apps` | `ListInstalled`, `Search`, `GetInfo`, `ListRemotes`, `InspectRemote` | `SetupRemote`, `Install`, `InstallFrom`, `Remove`, `Update` | `apps` | `flatpak` |
+| | | `AddRemote`, `SetRemoteEnabled`, `RemoveRemote` | `apps-sources` | `flatpak` |
+| `Compat` | `Inspect`, `List`, `ListBundles`, `ListCatalog` | `Install`, `Remove`, `Revalidate`, `InstallPackages`, `InstallCatalog`, `RemovePackages`, `UpdateBundles`, `RefreshBundles` | `compat` | `extensions` |
 | `Extensions` | `List` | `Merge`, `Unmerge`, `Refresh` | `extensions` | `extensions` |
+| `Repos` | `InspectKey`, `List`, `Search`, `Info` | `Add`, `Remove`, `SetEnabled`, `Refresh` | `repos` | `repos` |
+| `Remote` | `GetStatus`, `ListKeys` | `SetSsh`, `AddKey`, `RemoveKey` | `remote` | `remote` |
+| `Devices` | `Status`, `Report`, `CheckinIfDue`, `CheckinOnline` | `PrepareLink`, `SignLink`, `CompleteLink`, `Unlink`, `CheckinNow` | `devices` | |
 
-Errors are `org.ersa.Foundation1.Error.*`: `NotAuthorized`, `InvalidArgument`, `UnknownKey`,
-`ReadOnly`, `Busy`, `NotFound`, `NotCancellable`, `Unavailable`, `AlreadyProvisioned`, `Failed`.
+Errors are `org.ersa.Foundation1.Error.*`: `NotAuthorized`, `InvalidArgument`, `UnknownKey`, `ReadOnly`, `Busy`, `NotFound`,
+`NotCancellable`, `Unavailable`, `AlreadyProvisioned`, `Failed`. A worker raises a subclass of `FoundationError` and its name reaches the
+caller.
 
-Settings (`Config`) are described by `data/config/schema.d/` and layered: image defaults, then
-`/etc/foundation/foundation.conf.d/*.conf`; the API writes only `90-api.conf`. The `ota.*` keys are
-stored and validated but nothing reads them yet.
+Settings (`Config`) are described by `data/config/schema.d/` and layered: image defaults, then `/etc/foundation/foundation.conf.d/*.conf`;
+the API writes only `90-api.conf`. Keys today: `ota.url`, `ota.channel` (stored; nothing selects a feed by it yet), `ota.auto_check`,
+`ota.auto_update`, `system.developer_mode`, `apps.default_apps`, `identity.*` and `devices.*` (see `docs/features/identity.md` and
+`docs/features/devices.md` in `ecp-mkosi`). `foundation config describe KEY` prints meaning, type and default.
 
 ## Verification status
 
-Dated 2026-11-05. Read this before trusting any of it on hardware.
+Updated 2026-12-04. Read this before trusting any of it on hardware.
 
-**Run and passing**
+**Run and passing.** The full suite, 863 tests (80 skipped where a display or a tool is missing), on the development host (Python 3.14).
+The RPM build also runs it in `%check`. Earlier runs (2026-11-05, openSUSE Tumbleweed in a container) exercised the installed RPMs on a
+real system bus with a real `polkitd`, driven by the real CLI: a setting changed by root and refused for `nobody`, `apps list` through real
+libflatpak, `compat inspect` of real packages, and clear errors for `reboot` without logind and slot commands on a non-partition root. Parts
+are checked against independent tools: the GPT reader against `sfdisk` images, the edited kernel command line read back by `objcopy`, the
+ELF reader against `readelf`, the safe unpacker against `rpm -qlp`.
 
-- The test suite (about 240 tests) on the development host (Python 3.14, PyGObject 3.58) **and** on
-  openSUSE Tumbleweed in a container (Python 3.13.16, PyGObject 3.58.1, flatpak 1.18.4, rpm 4.20.1,
-  polkit 128). The RPM build also runs it in `%check`.
-- The installed RPMs on Tumbleweed, with the service on a **real system bus and a real `polkitd`**,
-  driven by the real CLI: root changes a setting and `nobody` is refused with a useful hint; reads
-  work for everyone; `apps list` through real libflatpak; `ext list`; `base`; `compat inspect` of an
-  unrelated real package (a real ELF scan against the real linker cache: "compatible"), and of a
-  package whose files are already installed (conflicts reported); a text file offered as an RPM
-  is refused before any tool sees it; `compat install` runs the real inspect, unpack and install and,
-  when the merge fails (the container is unprivileged), removes the extension again and leaves no
-  extension, metadata or staging file behind; `reboot` without logind and the slot commands on a
-  root that is not a partition fail with clear errors.
-- The parts checked against independent tools: the GPT reader against `sfdisk` images, the edited
-  kernel command line read back by `objcopy`, the ELF reader against `readelf`, the safe unpacker
-  against `rpm -qlp`.
-- The slot code on real GPT images, including a corrupted copy (the target is left empty and
-  unbootable) and every refusal rule, and through D-Bus with the real workers.
+**Run in QEMU/OVMF on booted images** (see `ecp-mkosi` `docs/architecture.md`): install from the installer medium, the update into the
+spare slot with blessing, manual rollback and fallback after a broken update, dm-verity refusal of a changed block, Secure Boot enrolment
+and refusal. None of it is on real PC hardware.
 
-**Verified on a booted image (QEMU/OVMF VM, 2026-11-05, from the user's screenshots)**
+**Not tested:** D-Bus activation by `dbus-broker` on a booted image for every interface; SELinux with the enforcing policy for the service,
+its workers and compat extensions (the bundle merge in particular); `systemd-sysext` merging in a real image; Flatpak installs against the
+real Flathub; the polkit prompt in a GNOME session; the TPM paths on real hardware beyond the opt-in round-trip test; Ersa ID and Devices
+against the real account service; 4096-byte-sector disks; aarch64 (the Redmi 5 runs the image but `foundation` slots, updates and deploy
+do not apply to it: it has one slot and is flashed).
 
-_The next entries record what was tested on the older, label-based slot layout (`ecp-root_<version>`, `slot copy`), which dm-verity replaced; they are history, not a description of the current system._
-
-- `foundationd` starts by D-Bus activation under `dbus-broker` and `foundation slot status` reads the real
-  partition table, ESP and EFI variables.
-- `slot copy` made a copy; `slot boot --once` selected it with the counter-free id; the loader matched it
-  (`Current Entry: ecp_0.1.0-copy.efi`, no counter, although the file was `+3`) and the copy booted,
-  was blessed (`good`) and shows `blessed` in the slot table. So the edited kernel image starts and
-  `root=PARTLABEL=ecp-root_<name>-copy` resolves.
-- `apps setup` added the real Flathub remote through libflatpak.
-- `apps install app.zen_browser.zen` **failed** with ostree's "min-free-space-size 500MB would be exceeded" at 99%: the 2 GiB `/var` was too small. `/var` is now 8 GiB; the install has not been retried.
-
-- The btrfs data volume and the `/etc` overlay boot under enforcing SELinux once the overlay's upper
-  directory is labelled `etc_t` (done by hand on the test disk; the build now does it, unverified).
-
-**Not tested: needs a booted image on real hardware or a VM**
-
-- D-Bus activation by systemd and `dbus-broker` (tests used `dbus-daemon`); the unit itself.
-- SELinux with the enforcing policy: whether the service, its workers and the compat extensions'
-  files work under it.
-- `systemd-sysext` actually merging (the container could not), the overlay being visible, a compat
-  program running, and `systemd-sysext` accepting an `ID`-only `extension-release` (the image's
-  `os-release` has no `VERSION_ID`).
-- `bootctl set-default` (persistent) with the counter-free entry id. The one-shot form is verified (below);
-  the persistent form uses the same matching but has not been run.
-- That `systemd-sysupdate` copes with a `-copy` label.
-- `sfdisk --part-label` on a disk that has mounted partitions (the code checks the table on disk
-  afterwards rather than trusting the exit status); 4096-byte-sector disks; aarch64.
-- Installing, removing and updating Flatpaks against the real Flathub (only a fake library and the
-  empty listing were exercised); the polkit authentication prompt in a GNOME session.
-
-**Not implemented**: OTA updates, installing to a disk, diagnostics, a recovery entry (so no
-`RebootToRecovery`), per-worker sandboxes, and anything reading the `ota.*` settings.
+**Not implemented:** delta updates, a recovery system (so no `RebootToRecovery`), per-worker sandboxes, a staging update channel
+(`ota.channel` is stored, not used), diagnostics, a keyring for the Ersa ID session.
 
 ## Troubleshooting
 
