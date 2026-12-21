@@ -1,17 +1,14 @@
 {
   "ota.url": {
     "type": "string",
-    "default": "https://github.com/Ersa-ECPX/ecp-mkosi/releases/download/updates",
-    "description": "Base URL of the OS image update source: the update window reads <url>/latest-<arch>.json there."
+    "default": "https://updates.ersa.dev/api/ota",
+    "description": "Base URL of the OS image update source: the update window reads <url>/<ring>/latest/<arch> there."
   },
-  "ota.channel": {
+  "ota.ring": {
     "type": "string",
     "default": "stable",
-    "choices": [
-      "stable",
-      "testing"
-    ],
-    "description": "Update channel."
+    "pattern": "[a-z0-9][a-z0-9-]{0,31}",
+    "description": "Update ring: the stream of releases this computer follows, such as stable or testing. The update window reads <url>/<ring>/latest/<arch>."
   },
   "ota.auto_check": {
     "type": "boolean",

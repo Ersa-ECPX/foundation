@@ -553,7 +553,7 @@
       <arg name="force" type="b" direction="in"/>
       <arg name="job" type="o" direction="out"/>
     </method>
-    <!-- Ask the update source (the setting ota.url: <ota.url>/latest-<arch>.json) whether a newer update exists, and record the answer.
+    <!-- Ask the update source (the settings ota.url and ota.ring: <ota.url>/<ota.ring>/latest/<arch>) whether a newer update exists, and record the answer.
          No authorization (it only reads). Fields: available (b), current (s), version (s: the newest the source offers), size (t, bytes,
          0 if unknown), checked (x, epoch seconds). Unavailable if no source is set up or it cannot be reached; a second call within
          30 seconds answers from the last one. -->

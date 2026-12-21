@@ -122,19 +122,19 @@ class ManagerAndReadTests(BusCase):
         self.assertEqual(status["capabilities"], ["apps", "boot", "compat", "config", "deploy", "devices", "extensions", "jobs", "remote", "repos", "updates"])
 
     def test_get_default(self):
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))
         self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.auto_check"), (True,))
 
     def test_list_contains_every_schema_key(self):
         (values,) = self.call(CONFIG, "List")
         self.assertEqual(sorted(values), [
             "apps.default_apps", "devices.enabled", "devices.sync_hostname", "devices.url", "identity.client_id", "identity.enabled", "identity.issuer", "identity.scopes",
-            "ota.auto_check", "ota.auto_update", "ota.channel", "ota.url", "system.developer_mode"])
+            "ota.auto_check", "ota.auto_update", "ota.ring", "ota.url", "system.developer_mode"])
 
     def test_describe(self):
-        (info,) = self.call(CONFIG, "Describe", "(s)", "ota.channel")
+        (info,) = self.call(CONFIG, "Describe", "(s)", "ota.ring")
         self.assertEqual(info["type"], "s")
-        self.assertEqual(info["choices"], ["stable", "testing"])
+        self.assertNotIn("choices", info)
         self.assertIs(info["writable"], True)
 
     def test_unknown_key_error_name(self):
@@ -156,26 +156,26 @@ class WriteWithAuthorization(BusCase):
             NAME, CONFIG, "Changed", PATH, None, Gio.DBusSignalFlags.NONE,
             lambda c, sender, path, iface, signal, params: received.append(params.unpack()))
 
-        self.set_value("ota.channel", "s", "testing")
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("testing",))
+        self.set_value("ota.ring", "s", "testing")
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("testing",))
         self.assertTrue(os.path.exists(os.path.join(self.conf, "90-api.conf")))
 
-        self.call(CONFIG, "Reset", "(s)", "ota.channel")
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))
+        self.call(CONFIG, "Reset", "(s)", "ota.ring")
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))
         self.assertFalse(os.path.exists(os.path.join(self.conf, "90-api.conf")))
 
         deadline = time.monotonic() + 3
         while len(received) < 2 and time.monotonic() < deadline:
             GLib.MainContext.default().iteration(False)
             time.sleep(0.01)
-        self.assertEqual(received, [("ota.channel",), ("ota.channel",)])
+        self.assertEqual(received, [("ota.ring",), ("ota.ring",)])
 
     def test_setting_the_current_value_emits_no_signal(self):
         received = []
         self.conn.signal_subscribe(
             NAME, CONFIG, "Changed", PATH, None, Gio.DBusSignalFlags.NONE,
             lambda *a: received.append(a))
-        self.set_value("ota.channel", "s", "stable")
+        self.set_value("ota.ring", "s", "stable")
         self.call(MANAGER, "GetStatus")  # round trip: any signal would have arrived before this
         for _ in range(20):
             GLib.MainContext.default().iteration(False)
@@ -185,12 +185,12 @@ class WriteWithAuthorization(BusCase):
     def test_wrong_variant_type_is_rejected(self):
         self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.auto_check", GLib.Variant("s", "true")),
                          "org.ersa.Foundation1.Error.InvalidArgument")
-        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("b", True)),
+        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("b", True)),
                          "org.ersa.Foundation1.Error.InvalidArgument")
 
     def test_bad_choice_and_multiline_value_are_rejected(self):
-        for value in ("nightly", "stable\nota.auto_update=true"):
-            self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("s", value)),
+        for value in ("Not A Ring", "stable\nota.auto_update=true"):
+            self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("s", value)),
                              "org.ersa.Foundation1.Error.InvalidArgument")
         self.assertFalse(os.path.exists(os.path.join(self.conf, "90-api.conf")))
 
@@ -208,19 +208,19 @@ class WriteDenied(BusCase):
     authorizer = "deny"
 
     def test_set_and_reset_are_refused_and_change_nothing(self):
-        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("s", "testing")),
+        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("s", "testing")),
                          "org.ersa.Foundation1.Error.NotAuthorized")
-        self.assertEqual(self.error_of(CONFIG, "Reset", "(s)", "ota.channel"),
+        self.assertEqual(self.error_of(CONFIG, "Reset", "(s)", "ota.ring"),
                          "org.ersa.Foundation1.Error.NotAuthorized")
         self.assertFalse(os.path.exists(os.path.join(self.conf, "90-api.conf")))
 
     def test_reads_need_no_authorization(self):
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))
         self.call(MANAGER, "GetStatus")
 
     def test_invalid_requests_fail_before_authorization(self):
         # A caller must not be asked to authenticate for a request that can never succeed.
-        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("s", "nightly")),
+        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("s", "Not A Ring")),
                          "org.ersa.Foundation1.Error.InvalidArgument")
         self.assertEqual(self.error_of(CONFIG, "Reset", "(s)", "nope"),
                          "org.ersa.Foundation1.Error.UnknownKey")
@@ -260,15 +260,15 @@ class PolkitCase(BusCase):
 
 class PolkitAllow(PolkitCase):
     def test_set_asks_polkit_about_the_caller_by_bus_name_and_succeeds(self):
-        self.set_value("ota.channel", "s", "testing")
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("testing",))
+        self.set_value("ota.ring", "s", "testing")
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("testing",))
         (request,) = self.requests()
         kind, name, action, flags = request.split()
         self.assertEqual((kind, action, flags), ("system-bus-name", "org.ersa.foundation.config", "1"))
         self.assertEqual(name, self.conn.get_unique_name())
 
     def test_reads_do_not_ask_polkit(self):
-        self.call(CONFIG, "Get", "(s)", "ota.channel")
+        self.call(CONFIG, "Get", "(s)", "ota.ring")
         self.call(MANAGER, "GetStatus")
         self.assertEqual(self.requests(), [])
 
@@ -277,7 +277,7 @@ class PolkitDeny(PolkitCase):
     polkit_mode = "deny"
 
     def test_denied(self):
-        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("s", "testing")),
+        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("s", "testing")),
                          "org.ersa.Foundation1.Error.NotAuthorized")
         self.assertFalse(os.path.exists(os.path.join(self.conf, "90-api.conf")))
         # Without this a broken authorizer (which also denies) would pass the test.
@@ -288,7 +288,7 @@ class PolkitFails(PolkitCase):
     polkit_mode = "error"
 
     def test_polkit_error_denies(self):
-        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("s", "testing")),
+        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("s", "testing")),
                          "org.ersa.Foundation1.Error.NotAuthorized")
         self.assertEqual(len(self.requests()), 1)
 
@@ -304,9 +304,9 @@ class PolkitMissing(BusCase):
         super().setUp()
 
     def test_denied_and_daemon_survives(self):
-        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.channel", GLib.Variant("s", "testing")),
+        self.assertEqual(self.error_of(CONFIG, "Set", "(sv)", "ota.ring", GLib.Variant("s", "testing")),
                          "org.ersa.Foundation1.Error.NotAuthorized")
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))
         self.assertIsNone(self.daemon.poll())
 
 
@@ -315,13 +315,13 @@ class PolkitWaitingDoesNotBlock(PolkitCase):
 
     def test_other_callers_are_served_while_an_authorization_is_pending(self):
         # Start a Set that polkit never answers, then make sure reads still work.
-        self.conn.call(NAME, PATH, CONFIG, "Set", GLib.Variant("(sv)", ("ota.channel", GLib.Variant("s", "testing"))),
+        self.conn.call(NAME, PATH, CONFIG, "Set", GLib.Variant("(sv)", ("ota.ring", GLib.Variant("s", "testing"))),
                        None, Gio.DBusCallFlags.NONE, 60000, None, lambda *a: None)
         deadline = time.monotonic() + 5
         while not self.requests() and time.monotonic() < deadline:
             time.sleep(0.02)
         self.assertEqual(len(self.requests()), 1)
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))
 
 
 class AuthorizerExceptionDenies(BusCase):
@@ -350,7 +350,7 @@ class AuthorizerExceptionDenies(BusCase):
             service = Service(xml, ConfigStore(Schema.load(SCHEMA), tmp, tmp), StateStore(tmp), Exploding())
             invocation = FakeInvocation()
             service._on_method_call(None, ":1.1", "/org/ersa/Foundation1", CONFIG, "Reset",
-                                    GLib.Variant("(s)", ("ota.channel",)), invocation)
+                                    GLib.Variant("(s)", ("ota.ring",)), invocation)
             self.assertEqual(invocation.errors, ["org.ersa.Foundation1.Error.NotAuthorized"])
             self.assertEqual(service._pending, 0)
 

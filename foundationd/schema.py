@@ -7,6 +7,7 @@ of the wrong type are rejected everywhere else in the daemon by consulting this 
 
 import json
 import os
+import re
 from dataclasses import dataclass
 
 from .errors import InvalidArgument, UnknownKey
@@ -21,6 +22,7 @@ class Key:
     default: object
     description: str = ""
     choices: tuple = ()
+    pattern: str = ""            # a string value must match this regular expression in full
     writable: bool = True
 
     @property
@@ -55,6 +57,8 @@ class Key:
                 raise InvalidArgument(f"{self.name}: value must be a single line")
             if self.choices and value not in self.choices:
                 raise InvalidArgument(f"{self.name}: must be one of {', '.join(self.choices)}")
+            if self.pattern and not re.fullmatch(self.pattern, value):
+                raise InvalidArgument(f"{self.name}: {value!r} is not a valid value ({self.description.split('.')[0]})")
         return value
 
     def format(self, value):
@@ -93,6 +97,7 @@ class Schema:
             default=spec["default"],
             description=spec.get("description", ""),
             choices=tuple(spec.get("choices", ())),
+            pattern=spec.get("pattern", ""),
             writable=spec.get("writable", True),
         )
         key.validate(key.default)  # a bad default in the image is a packaging bug: fail loudly

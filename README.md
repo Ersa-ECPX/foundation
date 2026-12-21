@@ -500,7 +500,7 @@ Errors are `org.ersa.Foundation1.Error.*`: `NotAuthorized`, `InvalidArgument`, `
 caller.
 
 Settings (`Config`) are described by `data/config/schema.d/` and layered: image defaults, then `/etc/foundation/foundation.conf.d/*.conf`;
-the API writes only `90-api.conf`. Keys today: `ota.url`, `ota.channel` (stored; nothing selects a feed by it yet), `ota.auto_check`,
+the API writes only `90-api.conf`. Keys today: `ota.url`, `ota.ring` (selects the feed: `<ota.url>/<ota.ring>/latest/<arch>`), `ota.auto_check`,
 `ota.auto_update`, `system.developer_mode`, `apps.default_apps`, `identity.*` and `devices.*` (see `docs/features/identity.md` and
 `docs/features/devices.md` in `ecp-mkosi`). `foundation config describe KEY` prints meaning, type and default.
 
@@ -525,8 +525,8 @@ real Flathub; the polkit prompt in a GNOME session; the TPM paths on real hardwa
 against the real account service; 4096-byte-sector disks; aarch64 (the Redmi 5 runs the image but `foundation` slots, updates and deploy
 do not apply to it: it has one slot and is flashed).
 
-**Not implemented:** delta updates, a recovery system (so no `RebootToRecovery`), per-worker sandboxes, a staging update channel
-(`ota.channel` is stored, not used), diagnostics, a keyring for the Ersa ID session.
+**Not implemented:** delta updates, a recovery system (so no `RebootToRecovery`), per-worker sandboxes, per-device rollout,
+diagnostics, a keyring for the Ersa ID session.
 
 ## Troubleshooting
 

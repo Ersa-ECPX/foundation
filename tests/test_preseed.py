@@ -69,10 +69,10 @@ class Parsing(unittest.TestCase):
 
     def test_every_problem_is_reported_together(self):
         with self.assertRaises(InvalidArgument) as caught:
-            self.parse("nope.key=1\nota.auto_update=maybe\nota.channel=beta\ndeploy.timezone=Mars/Base\ndeploy.hostname=Bad_Name\n"
+            self.parse("nope.key=1\nota.auto_update=maybe\nota.ring=Bad Ring\ndeploy.timezone=Mars/Base\ndeploy.hostname=Bad_Name\n"
                        "deploy.language=!!\nota.url=https://a\nota.url=https://b\n")
         message = str(caught.exception)
-        for part in ("unknown setting: nope.key", "ota.auto_update", "ota.channel", "Mars/Base", "Bad_Name", "deploy.language",
+        for part in ("unknown setting: nope.key", "ota.auto_update", "ota.ring", "Mars/Base", "Bad_Name", "deploy.language",
                      "ota.url is given twice"):
             self.assertIn(part, message)
 
@@ -130,12 +130,12 @@ class Seed(unittest.TestCase):
 @unittest.skipUnless(gi, "needs PyGObject")
 class Daemon(BusCase):
     def test_check_preseed_returns_what_would_be_set(self):
-        (result,) = self.call(DEPLOY, "CheckPreseed", "(s)", "ota.channel=testing\ndeploy.hostname=box\n")
-        self.assertEqual(result["config"], {"ota.channel": "testing"})
+        (result,) = self.call(DEPLOY, "CheckPreseed", "(s)", "ota.ring=testing\ndeploy.hostname=box\n")
+        self.assertEqual(result["config"], {"ota.ring": "testing"})
         self.assertEqual((result["hostname"], result["language"]), ("box", ""))
 
     def test_a_bad_preseed_is_refused_with_every_problem(self):
-        name = self.error_of(DEPLOY, "CheckPreseed", "(s)", "nope=1\nota.channel=beta\n")
+        name = self.error_of(DEPLOY, "CheckPreseed", "(s)", "nope=1\nota.ring=Bad Ring\n")
         self.assertEqual(name, "org.ersa.Foundation1.Error.InvalidArgument")
 
     def test_a_bad_preseed_stops_the_install_before_any_disk_is_touched(self):

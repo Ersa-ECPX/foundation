@@ -116,7 +116,7 @@ class JobLifecycle(JobCase):
 
     def test_jobs_are_numbered_and_the_daemon_keeps_serving_meanwhile(self):
         first = self.start(EXTENSIONS, "Refresh", "(s)", "sysext")      # sleeps
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))   # not blocked
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))   # not blocked
         second = self.start(BOOT, "ReleaseSlot", "(s)", "x")
         self.assertLess(int(first.rsplit("/", 1)[1]), int(second.rsplit("/", 1)[1]))
         self.conn.call_sync(NAME, first, JOB, "Cancel", None, None, Gio.DBusCallFlags.NONE, 5000, None)
@@ -363,7 +363,7 @@ class StagedFiles(JobCase):
         with self.assertRaises(GLib.Error):
             self.conn.call_sync(NAME, PATH, COMPAT, "Inspect", GLib.Variant("(h)", (0,)), None,
                                 Gio.DBusCallFlags.NONE, 5000, None)
-        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.channel"), ("stable",))
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "ota.ring"), ("stable",))
 
 
 class Persistence(JobCase):
