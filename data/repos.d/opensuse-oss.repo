@@ -4,5 +4,8 @@
 name=openSUSE Tumbleweed (OSS)
 enabled=1
 baseurl=https://download.opensuse.org/tumbleweed/repo/oss/
+# download.opensuse.org sends each file to a mirror, and a mirror can stay behind the newest snapshot for hours (404 for files the
+# signed index lists). downloadcontent is the project's own server; foundation asks it when the mirror answers 404.
+fallback_baseurl=https://downloadcontent.opensuse.org/tumbleweed/repo/oss/
 gpgkey=file:///usr/share/foundation/keys/opensuse.asc
 priority=99

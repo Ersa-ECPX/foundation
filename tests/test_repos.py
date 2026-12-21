@@ -2,12 +2,15 @@
 
 import gzip
 import hashlib
+import io
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -108,6 +111,19 @@ class OwnRepositories(Base):
         (info,) = repos.key_info(self.key_text())
         self.assertEqual(len(info["fingerprint"]), 40)
         self.assertIn("good@example.org", info["owner"])
+
+    def test_reading_a_key_needs_no_home_directory(self):
+        """The image's root file system is read-only, so gpg's default ~/.gnupg cannot be created ("pubring.kbx: read-only
+        file system" when adding a repository): the key is read in a private home instead."""
+        saved = {name: os.environ.get(name) for name in ("HOME", "GNUPGHOME")}
+        self.addCleanup(lambda: [os.environ.__setitem__(n, v) if v is not None else os.environ.pop(n, None) for n, v in saved.items()])
+        os.environ["HOME"] = os.path.join(self.tmp, "no", "such", "home")
+        os.environ.pop("GNUPGHOME", None)
+        plain = subprocess.run(["gpg", "--batch", "--show-keys", "-"], input=self.key_text().encode(), capture_output=True)
+        self.assertNotEqual(plain.returncode, 0)                  # without the fix this is what the daemon ran
+        (info,) = repos.key_info(self.key_text())
+        self.assertIn("good@example.org", info["owner"])
+        self.assertFalse(os.path.exists(os.environ["HOME"]))
 
     def test_something_that_is_not_a_public_key_is_refused(self):
         for text in ("", "hello", "-----BEGIN PGP PRIVATE KEY BLOCK-----\n-----END PGP PRIVATE KEY BLOCK-----\n"):
@@ -270,6 +286,96 @@ class Metadata(Base):
             repos.fetch("http://example.org/x", 10)
         with self.assertRaises(Failed):
             repos.fetch("ftp://example.org/x", 10)
+
+    def serve_codes(self, codes):
+        """A local https-free stand-in: urlopen answers the given HTTP codes in turn, then the body."""
+        calls = []
+        real = urllib.request.urlopen
+        sleeps = []
+
+        def fake(request, timeout=None):
+            calls.append(request.full_url)
+            code = codes.pop(0) if codes else 200
+            if code != 200:
+                raise urllib.error.HTTPError(request.full_url.replace("origin", "mirror"), code, "x", {}, None)
+            return io.BytesIO(b"body")
+
+        urllib.request.urlopen = fake
+        self.addCleanup(setattr, urllib.request, "urlopen", real)
+        real_sleep = repos.time.sleep
+        repos.time.sleep = sleeps.append
+        self.addCleanup(setattr, repos.time, "sleep", real_sleep)
+        return calls, sleeps
+
+    def test_a_404_from_a_mirror_that_is_behind_is_tried_again(self):
+        calls, sleeps = self.serve_codes([404, 404, 200])
+        self.assertEqual(repos.fetch("https://origin.example/x", 100), b"body")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sleeps, list(repos.RETRY_DELAYS[:2]))
+
+    def test_a_file_is_downloaded_after_a_retry(self):
+        calls, _ = self.serve_codes([503, 200])
+        out = os.path.join(self.tmp, "retried")
+        self.assertEqual(repos.fetch_file("https://origin.example/x", out, 100), 4)
+        self.assertEqual(open(out, "rb").read(), b"body")
+
+    def test_a_file_that_stays_missing_gives_up_and_names_the_mirror(self):
+        calls, sleeps = self.serve_codes([404] * 10)
+        with self.assertRaises(Failed) as caught:
+            repos.fetch("https://origin.example/x", 100)
+        self.assertEqual(len(calls), len(repos.RETRY_DELAYS) + 1)
+        self.assertIn("mirror.example", str(caught.exception))
+        self.assertIn("does not have this file yet", str(caught.exception))
+
+    def test_errors_no_try_can_fix_are_not_retried(self):
+        calls, sleeps = self.serve_codes([403])
+        with self.assertRaises(Failed):
+            repos.fetch("https://origin.example/x", 100)
+        self.assertEqual((len(calls), sleeps), (1, []))
+
+    def test_a_missing_local_file_is_not_retried(self):
+        sleeps = []
+        real = repos.time.sleep
+        repos.time.sleep = sleeps.append
+        self.addCleanup(setattr, repos.time, "sleep", real)
+        with self.assertRaises(Failed):
+            repos.fetch("file://" + os.path.join(self.tmp, "missing"), 10)
+        self.assertEqual(sleeps, [])
+
+    def test_basearch_in_an_address_is_written_out(self):
+        import platform
+        self.assertEqual(repos.expand("https://pkgs.example/tumbleweed/$basearch"), "https://pkgs.example/tumbleweed/" + platform.machine())
+        path = os.path.join(self.tmp, "t.repo")
+        with open(path, "w") as handle:
+            handle.write(f"[t]\nbaseurl=https://pkgs.example/tumbleweed/$basearch\ngpgkey=file://{self.good_key}\n")
+        (repo,) = repos.parse_repo_file(path)
+        self.assertEqual(repo.baseurl, "https://pkgs.example/tumbleweed/" + platform.machine() + "/")
+
+    def test_a_mirror_that_has_no_file_falls_back_to_the_projects_server(self):
+        repo = repos.Repo(alias="x", name="x", baseurl="https://mirror.example/r/", fallback="https://origin.example/r/")
+        asked = []
+
+        def fetch_it(url, *args):
+            asked.append(url)
+            if url.startswith("https://mirror.example"):
+                raise repos.NotThere("cannot download " + url)
+            return b"found"
+
+        self.assertEqual(repos._get(repo, "repodata/primary.xml.zst", fetch_it, 5), b"found")
+        self.assertEqual(asked, ["https://mirror.example/r/repodata/primary.xml.zst", "https://origin.example/r/repodata/primary.xml.zst"])
+
+    def test_no_repository_at_the_address_says_what_the_address_must_be(self):
+        repo = repos.Repo(alias="ts", name="ts", baseurl="https://pkgs.example/stable/")
+
+        def fetch_it(url, *args):
+            raise repos.NotThere("cannot download " + url)
+
+        with self.assertRaisesRegex(Failed, r"no repository at .*contains repodata/"):
+            repos._get(repo, "repodata/repomd.xml", fetch_it, 5)
+
+    def test_the_shipped_opensuse_repository_has_a_fallback(self):
+        (repo,) = repos.parse_repo_file(os.path.join(os.path.dirname(__file__), "..", "data", "repos.d", "opensuse-oss.repo"), "/", True)
+        self.assertTrue(repo.fallback.startswith("https://") and repo.fallback != repo.baseurl)
 
     def test_a_download_larger_than_the_limit_is_refused(self):
         path = os.path.join(self.tmp, "big")

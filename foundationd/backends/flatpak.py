@@ -16,7 +16,7 @@ import subprocess
 import urllib.request
 
 from ..errors import Failed, FoundationError, InvalidArgument, NotFound, Unavailable
-from .runner import check, run
+from .runner import check, gpg_home, run
 
 REMOTE_NAME = "flathub"
 REMOTE_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
@@ -71,7 +71,8 @@ def key_summary(key, runner=run):
     """Fingerprints and owners of a public key given as bytes (binary or armoured). Refuses a secret key or no key."""
     if not key or len(key) > MAX_KEY or b"PRIVATE KEY" in key:
         raise InvalidArgument("the signing key is missing, too large, or a private key")
-    code, out, error = runner(["gpg", "--batch", "--no-tty", "--with-colons", "--show-keys", "-"], 30, input_bytes=key)
+    with gpg_home() as gpg:
+        code, out, error = runner([*gpg, "--batch", "--no-tty", "--with-colons", "--show-keys", "-"], 30, input_bytes=key)
     if code != 0:
         raise InvalidArgument(f"cannot read the signing key: {error.strip()[:200]}")
     keys, current = [], None
@@ -96,8 +97,11 @@ def _dearmor(text, dearmor=None):
     raw = text.encode() if isinstance(text, str) else text
     if b"BEGIN PGP PUBLIC KEY BLOCK" not in raw:
         return raw                                                    # already binary
-    result = (dearmor or (lambda data: subprocess.run(["gpg", "--batch", "--no-tty", "--dearmor"], input=data, capture_output=True,
-                                                       timeout=30)))(raw)
+    def dearmored(data):
+        with gpg_home() as gpg:
+            return subprocess.run([*gpg, "--batch", "--no-tty", "--dearmor"], input=data, capture_output=True, timeout=30)
+
+    result = (dearmor or dearmored)(raw)
     if result.returncode != 0 or not result.stdout:
         raise InvalidArgument("cannot read the signing key")
     return result.stdout

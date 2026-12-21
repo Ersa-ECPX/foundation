@@ -23,6 +23,7 @@ import concurrent.futures
 import configparser
 import hashlib
 import os
+import platform
 import re
 import shutil
 import tempfile
@@ -34,7 +35,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 from ..errors import Failed, InvalidArgument, NotFound, Unavailable
-from .runner import run
+from .runner import gpg_home, run
 
 VENDOR_DIR = "usr/lib/foundation/repos.d"
 LOCAL_DIR = "etc/foundation/repos.d"
@@ -49,6 +50,16 @@ HASHES = {"sha256": "sha256", "sha512": "sha512", "sha384": "sha384", "sha224": 
 
 # -- definitions -------------------------------------------------------------------------------
 
+class NotThere(Failed):
+    """The server answered 404: that file is not there (for a mirror: not there yet)."""
+
+
+def expand(url):
+    """The zypp variable `$basearch` (as in `baseurl=https://example.org/tumbleweed/$basearch`) written out for this computer."""
+    arch = platform.machine()
+    return url.replace("${basearch}", arch).replace("$basearch", arch)
+
+
 @dataclass
 class Repo:
     alias: str
@@ -60,6 +71,7 @@ class Repo:
     repo_gpgcheck: bool = True          # repomd.xml signature
     keys: list = field(default_factory=list)   # key files (absolute paths on this system)
     vendor: bool = False                # shipped with the image (a local file may still override it)
+    fallback: str = ""                  # where to ask instead when a mirror of baseurl answers 404 (the project's own server)
 
     def describe(self):
         return {"alias": self.alias, "name": self.name, "url": self.baseurl, "enabled": self.enabled,
@@ -92,7 +104,7 @@ def parse_repo_file(path, root="/", vendor=False):
         url = (section.get("baseurl") or "").split()[0:1]
         if not url:
             raise InvalidArgument(f"{path}: repository {alias} has no baseurl")
-        baseurl = url[0].rstrip("/") + "/"
+        baseurl = expand(url[0]).rstrip("/") + "/"
         scheme = urllib.parse.urlparse(baseurl).scheme
         if scheme not in ("https", "file"):
             raise InvalidArgument(f"{path}: repository {alias}: only https and file URLs are accepted")
@@ -111,7 +123,11 @@ def parse_repo_file(path, root="/", vendor=False):
             priority = int(section.get("priority", "99"))
         except ValueError as error:
             raise InvalidArgument(f"{path}: repository {alias}: priority must be a number") from error
+        fallback = expand((section.get("fallback_baseurl") or "").strip())
+        if fallback and urllib.parse.urlparse(fallback).scheme != "https":
+            raise InvalidArgument(f"{path}: repository {alias}: fallback_baseurl must be an https address")
         found.append(Repo(alias=alias, name=section.get("name") or alias, baseurl=baseurl,
+                          fallback=fallback.rstrip("/") + "/" if fallback else "",
                           enabled=_boolean(section.get("enabled"), True), priority=priority,
                           gpgcheck=gpgcheck, repo_gpgcheck=repo_gpgcheck, keys=keys, vendor=vendor))
     return found
@@ -181,8 +197,9 @@ def key_info(text, runner=run):
         raise InvalidArgument("the signing key is missing or too large")
     if "-----BEGIN PGP PUBLIC KEY BLOCK-----" not in text or "PRIVATE KEY" in text:
         raise InvalidArgument("the signing key must be an armoured PGP public key (.asc)")
-    code, out, error = runner(["gpg", "--batch", "--no-tty", "--with-colons", "--show-keys", "-"], 30,
-                              input_bytes=text.encode())
+    with gpg_home() as gpg:
+        code, out, error = runner([*gpg, "--batch", "--no-tty", "--with-colons", "--show-keys", "-"], 30,
+                                  input_bytes=text.encode())
     if code != 0:
         raise InvalidArgument(f"cannot read the signing key: {error.strip()[:200]}")
     keys, current = [], None
@@ -263,18 +280,59 @@ def remove_repo(paths, alias, in_use=()):
 
 # -- fetching ----------------------------------------------------------------------------------
 
+# A download that failed in a way a later try can fix. download.opensuse.org redirects each file to a mirror, and a mirror
+# that has not caught up with a new snapshot answers 404 for files the index already lists; the next try may land on another.
+RETRY_DELAYS = (1, 3, 8)
+RETRY_CODES = frozenset({404, 408, 425, 429, 500, 502, 503, 504})
+
+
+def _transient(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in RETRY_CODES
+    return isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)) and not isinstance(error, FileNotFoundError) \
+        and not isinstance(getattr(error, "reason", None), FileNotFoundError)
+
+
+def _failure(url, error):
+    """The error to report: for an HTTP error the server that answered (the mirror) and the file, and what to do about it."""
+    if isinstance(error, urllib.error.HTTPError):
+        mirror = urllib.parse.urlparse(error.url or url).netloc
+        if error.code == 404:
+            return NotThere(f"cannot download {url}: {mirror} does not have this file yet (HTTP 404). A mirror is often behind a "
+                          f"new snapshot; try again later")
+        return Failed(f"cannot download {url}: HTTP {error.code} from {mirror}")
+    reason = getattr(error, "reason", error)
+    return Failed(f"cannot download {url}: {reason}")
+
+
+def _attempt(url, once):
+    """Run `once()` and try again, after a pause, while the failure is one a later try can fix."""
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            return once()
+        except Failed:
+            raise
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            if delay is None or not _transient(error):
+                raise _failure(url, error) from error
+            time.sleep(delay)
+
+
+def _check_scheme(url):
+    if urllib.parse.urlparse(url).scheme not in ("https", "file"):
+        raise Failed(f"refusing to fetch {url}: only https and file URLs are allowed")
+
+
 def fetch(url, limit):
     """The body of an https or file URL, at most `limit` bytes."""
-    scheme = urllib.parse.urlparse(url).scheme
-    if scheme not in ("https", "file"):
-        raise Failed(f"refusing to fetch {url}: only https and file URLs are allowed")
+    _check_scheme(url)
     request = urllib.request.Request(url, headers={"User-Agent": "foundationd"})
-    try:
+
+    def once():
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310 (scheme checked above)
-            data = response.read(limit + 1)
-    except (urllib.error.URLError, OSError, ValueError) as error:
-        reason = getattr(error, "reason", error)
-        raise Failed(f"cannot download {url}: {reason}") from error
+            return response.read(limit + 1)
+
+    data = _attempt(url, once)
     if len(data) > limit:
         raise Failed(f"{url} is larger than the {limit} bytes allowed")
     return data
@@ -282,12 +340,11 @@ def fetch(url, limit):
 
 def fetch_file(url, destination, limit):
     """Download to a file (streaming) and return its sha256-independent size; the caller verifies the checksum."""
-    scheme = urllib.parse.urlparse(url).scheme
-    if scheme not in ("https", "file"):
-        raise Failed(f"refusing to fetch {url}: only https and file URLs are allowed")
+    _check_scheme(url)
     request = urllib.request.Request(url, headers={"User-Agent": "foundationd"})
-    size = 0
-    try:
+
+    def once():
+        size = 0
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response, open(destination, "wb") as out:  # noqa: S310
             while True:
                 chunk = response.read(1024 * 1024)
@@ -297,10 +354,9 @@ def fetch_file(url, destination, limit):
                 if size > limit:
                     raise Failed(f"{url} is larger than the {limit} bytes allowed")
                 out.write(chunk)
-    except (urllib.error.URLError, OSError, ValueError) as error:
-        reason = getattr(error, "reason", error)
-        raise Failed(f"cannot download {url}: {reason}") from error
-    return size
+        return size
+
+    return _attempt(url, once)
 
 
 def digest(path, algorithm):
@@ -384,13 +440,32 @@ def parse_repomd(data):
     return entries, revision
 
 
+def _get(repo, relative, fetch_it, *args):
+    """`fetch_it(<repository address>/<relative>, *args)`. When the address answers 404 (a mirror that has not caught up with
+    the project's newest snapshot) and the repository names a fallback server, ask that one; the signed metadata still
+    decides what is trusted, so the server that answers is not trusted for anything."""
+    url = repo.baseurl + relative
+    try:
+        return fetch_it(url, *args)
+    except NotThere as error:
+        if repo.fallback:
+            try:
+                return fetch_it(repo.fallback + relative, *args)
+            except NotThere:
+                pass
+        if relative.startswith("repodata/repomd.xml"):
+            raise Failed(f"there is no repository at {repo.baseurl}: no repodata/repomd.xml there (HTTP 404). The address must be "
+                         f"the folder that contains repodata/, with any $basearch part written out (for example .../x86_64/)") from error
+        raise
+
+
 def refresh(repo, paths, runner=run, fetcher=fetch, file_fetcher=fetch_file, force=False):
     """Bring the cached metadata of one repository up to date. Returns {"alias", "changed", "revision"}."""
     directory = cache_dir(paths, repo.alias)
     os.makedirs(directory, mode=0o755, exist_ok=True)
-    repomd = fetcher(repo.baseurl + "repodata/repomd.xml", MAX_REPOMD)
+    repomd = _get(repo, "repodata/repomd.xml", fetcher, MAX_REPOMD)
     if repo.repo_gpgcheck:
-        signature = fetcher(repo.baseurl + "repodata/repomd.xml.asc", MAX_REPOMD)
+        signature = _get(repo, "repodata/repomd.xml.asc", fetcher, MAX_REPOMD)
         if not verify_detached(repomd, signature, repo.keys, runner):
             raise Failed(f"the metadata of {repo.alias} is not signed by the repository's key; refusing to use it")
     entries, revision = parse_repomd(repomd)
@@ -409,7 +484,7 @@ def refresh(repo, paths, runner=run, fetcher=fetch, file_fetcher=fetch_file, for
     if unchanged and os.path.exists(cached) and not force:
         return {"alias": repo.alias, "changed": False, "revision": revision}
     partial = cached + ".part"
-    file_fetcher(repo.baseurl + primary["href"], partial, MAX_METADATA)
+    _get(repo, primary["href"], file_fetcher, partial, MAX_METADATA)
     kind, expected = primary["checksum"]
     if digest(partial, kind) != expected:
         os.unlink(partial)
@@ -638,7 +713,13 @@ def download(packages, repos, directory, runner=run, file_fetcher=fetch_file, wo
         if os.path.exists(target) and kind and digest(target, kind) == expected:
             return
         partial = target + ".part"
-        file_fetcher(package_url(repo, package["location"]), partial, MAX_RPM)
+        url = package_url(repo, package["location"])
+        try:
+            file_fetcher(url, partial, MAX_RPM)
+        except NotThere:
+            if not (repo.fallback and url.startswith(repo.baseurl)):
+                raise
+            file_fetcher(repo.fallback + url[len(repo.baseurl):], partial, MAX_RPM)
         if kind and digest(partial, kind) != expected:
             os.unlink(partial)
             raise Failed(f"{os.path.basename(target)} does not match the checksum in the repository metadata")

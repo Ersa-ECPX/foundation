@@ -109,6 +109,14 @@ class JobLifecycle(JobCase):
         self.assertEqual((props["State"], props["ErrorName"], props["ErrorMessage"]),
                          ("failed", ERR + "NotFound", "no such thing"))
 
+    def test_a_failed_job_is_written_to_the_log(self):
+        """`journalctl -u foundationd` is where a person looks to learn why a job failed."""
+        self.finish(self.start(EXTENSIONS, "Unmerge", "(s)", "sysext"))
+        self.daemon.terminate()
+        self.daemon.wait(5)
+        logged = self.daemon.stderr.read()
+        self.assertRegex(logged, r"job \S+ \(ext\.unmerge\) failed: no such thing")
+
     def test_a_crashing_worker_fails_the_job_instead_of_hanging_it(self):
         props = self.finish(self.start(COMPAT, "Revalidate"))
         self.assertEqual(props["State"], "failed")
@@ -334,20 +342,18 @@ class StagedFiles(JobCase):
             return str(error)
         return ""
 
-    def test_an_unsigned_update_needs_developer_mode(self):
-        self.assertIn("InvalidArgument", self.update_error("Install", "(hsbb)", b"x", "", True, False))
-        self.assertIn("developer mode", self.update_error("Install", "(hsbb)", b"x", "", True, False))
-        self.assertIn("InvalidArgument", self.update_error("InstallLatestUnsigned"))
-
-    def test_a_signed_update_does_not_need_developer_mode(self):
-        self.assertNotIn("developer mode", self.update_error("Install", "(hsbb)", b"x", "", False, False))
-
-    def test_with_developer_mode_on_the_unsigned_update_is_accepted_for_work(self):
-        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", True))
-        self.assertNotIn("developer mode", self.update_error("Install", "(hsbb)", b"x", "", True, False))
-        self.assertNotIn("developer mode", self.update_error("InstallLatestUnsigned"))
+    def test_there_is_no_way_to_install_without_a_signature(self):
+        self.assertIn("UnknownMethod", self.update_error("InstallLatestUnsigned"))
+        # the old call shape, with an `unsigned` flag, is not accepted either
+        self.assertNotEqual(self.update_error("Install", "(hsbb)", b"x", "", True, False), "")
+        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", True))   # developer mode does not change that
+        self.assertIn("UnknownMethod", self.update_error("InstallLatestUnsigned"))
         self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", False))
-        self.assertIn("developer mode", self.update_error("InstallLatestUnsigned"))
+
+    def test_installing_a_file_checks_the_signature_and_needs_no_developer_mode(self):
+        error = self.update_error("Install", "(hsb)", b"x", "", False)
+        self.assertNotIn("developer mode", error)
+        self.assertNotIn("UnknownMethod", error)
 
     def test_a_large_file_does_not_block_the_daemon(self):
         big = b"x" * (20 * 1024 * 1024)

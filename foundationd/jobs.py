@@ -247,6 +247,8 @@ class JobManager:
         job.error_message = message if state != DONE else ""
         job.cancellable = False
         job.finished = time.time()
+        if state == FAILED:
+            log.warning("job %s (%s) failed: %s", job.id, job.kind, message)       # `journalctl -u foundationd` shows why
         if state == DONE:
             job.progress = 1.0
         for name in job.locks:
