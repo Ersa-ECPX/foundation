@@ -69,6 +69,8 @@ class Provider(BaseHTTPRequestHandler):
             return self.reply({"access_token": "A1", "refresh_token": "R1", "expires_in": 300, "id_token": jwt(claims),
                                "scope": "openid profile email offline_access"})
         if grant == "refresh_token":
+            if st.get("refresh_error"):
+                return self.reply({"error": st["refresh_error"]}, 503)
             if form["refresh_token"][0] != "R1" or st.get("revoked"):
                 return self.reply({"error": "invalid_grant"}, 400)
             return self.reply({"access_token": "A2", "refresh_token": "R2", "expires_in": 300})
@@ -149,6 +151,42 @@ class Flow(unittest.TestCase):
         Provider.state["revoked"] = True
         self.assertIsNone(identity.access_token(self.provider, self.home, now=lambda: time.time() + 400))
         self.assertIsNone(identity.load_session(self.issuer, self.home))
+
+    def test_two_clients_refreshing_at_once_do_not_sign_the_person_out(self):
+        # After a restart the access token has expired, and the Ersa ID page asks for it from two threads at the same time. The provider
+        # rotates the refresh token, so the second request with the old one is refused; that must not end the session.
+        self.login()
+        later = lambda: time.time() + 400
+
+        def slow(request, timeout=None):
+            time.sleep(0.2)
+            return urllib.request.urlopen(request, timeout=timeout)
+
+        tokens = []
+        threads = [threading.Thread(target=lambda: tokens.append(identity.access_token(self.provider, self.home, now=later, opener=slow)))
+                   for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(tokens, ["A2", "A2"])
+        self.assertEqual(identity.load_session(self.issuer, self.home)["refresh_token"], "R2")
+
+    def test_a_provider_that_is_down_does_not_sign_the_person_out(self):
+        self.login()
+        for error in ("temporarily_unavailable", "server_error"):
+            Provider.state["refresh_error"] = error
+            with self.assertRaises(identity.IdentityError):
+                identity.access_token(self.provider, self.home, now=lambda: time.time() + 400)
+            self.assertIsNotNone(identity.load_session(self.issuer, self.home), error)
+
+    def test_the_reason_for_a_sign_out_is_kept(self):
+        self.login()
+        Provider.state["revoked"] = True
+        identity.access_token(self.provider, self.home, now=lambda: time.time() + 400)
+        self.assertIn("no longer accepts", identity.signed_out_reason(self.issuer, self.home))
+        self.login()                                                       # signing in again clears it
+        self.assertEqual(identity.signed_out_reason(self.issuer, self.home), "")
 
     def test_logout_revokes_and_forgets(self):
         self.login()

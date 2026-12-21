@@ -485,7 +485,7 @@ Full detail, with field lists, is in `data/dbus/org.ersa.Foundation1.xml` (the c
 | `Boot` | `GetBootState`, `GetSlots`, `GetSplash` | `SetDefaultSlot`, `SetNextBoot`, `Reboot`, `RebootToFirmware` | `boot` | `slots` for the slot changes |
 | | | `ReleaseSlot` (always asks) | `slots` | `slots` |
 | | | `SetSplash` | `splash` (no prompt in an active session) | |
-| `Updates` | `Check`, `Available`, `Pending` | `Install`, `InstallLatest`, `InstallLatestUnsigned`, `Restart` | `updates` | `slots`, `extensions`, `repos` |
+| `Updates` | `Check`, `Available`, `Pending` | `Install`, `InstallLatest`, `Restart` | `updates` | `slots`, `extensions`, `repos` |
 | `Deploy` | `ListDisks`, `PlanDeploy`, `CheckPreseed` | `Deploy`, `DeployPreseeded`, `DeployEncrypted` | `deploy` (always asks) | `disk` |
 | `Apps` | `ListInstalled`, `Search`, `GetInfo`, `ListRemotes`, `InspectRemote` | `SetupRemote`, `Install`, `InstallFrom`, `Remove`, `Update` | `apps` | `flatpak` |
 | | | `AddRemote`, `SetRemoteEnabled`, `RemoveRemote` | `apps-sources` | `flatpak` |

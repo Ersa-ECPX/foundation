@@ -111,31 +111,31 @@ def rollback_text(version):
             _("The failed version stays in its slot until the next update replaces it."))
 
 
-# The sidebar, in the order a person looks for things: (heading, [(page id, title, icon)]). The first group has no heading.
+# The sidebar, in the order a person looks for things: (heading, [(page id, title, icon)]). The first group has no heading. Ersa ID is the
+# account card at the top (it shows the person's name and picture, not "Ersa ID"); the Developer group appears only while developer mode is on.
 SECTIONS = (
-    (None, (("overview", _("Overview"), "computer-symbolic"),)),
-    (_("Account"), (("ersaid", "Ersa ID", "avatar-default-symbolic"),)),
+    (None, (("ersaid", "Ersa ID", "avatar-default-symbolic"),
+            ("overview", _("Overview"), "computer-symbolic"))),
     (_("Software"), (("updates", _("Updates"), "system-software-update-symbolic"),
-                  ("bundles", _("Bundles and Extensions"), "extension-symbolic"),
-                  ("repositories", _("Repositories"), "folder-remote-symbolic"),
-                  ("appsources", _("Application Sources"), "system-software-install-symbolic"),
-                  ("packages", _("Base Packages"), "package-symbolic"))),
+                  ("bundles", _("Bundles"), "extension-symbolic"),
+                  ("repositories", _("Repos"), "folder-remote-symbolic"))),
     (_("System"), (("slots", _("Boot Slots"), "drive-harddisk-symbolic"),
                 ("encryption", _("Encryption"), "channel-secure-symbolic"),
-                ("appearance", _("Appearance"), "applications-graphics-symbolic"),
-                ("remote", _("Remote Access"), "network-wired-symbolic"),
                 ("advanced", _("Advanced"), "preferences-other-symbolic"))),
     (_("History"), (("activity", _("Activity"), "document-open-recent-symbolic"),)),
+    (_("Developer"), (("developer", _("Developer Options"), "applications-engineering-symbolic"),)),
 )
+DEVELOPER_PAGES = frozenset({"developer"})          # shown only while developer mode is on
 SEARCH_TERMS = {
     "overview": "overview about version system status machine developer build license website foundation deck", "updates": "update upgrade install check restart automatic",
-    "bundles": "bundles extensions sysext rpm codecs software add install", "repositories": "repositories sources packman signing key find package search",
-    "appsources": "application sources flatpak remotes flathub apps store add signed key",
-    "packages": "base packages rpm list installed", "slots": "boot slots rollback restart start a b default",
+    "bundles": "bundles extensions sysext rpm codecs software add install",
+    "repositories": "repos repositories sources packman signing key find package search application sources flatpak remotes flathub apps store base packages rpm list installed",
+    "slots": "boot slots rollback restart start a b default",
     "encryption": "encryption encrypted disk luks tpm recovery key passphrase unlock secure protect data",
-    "appearance": "boot splash light dark theme", "remote": "remote ssh login keys password network",
+    "advanced": "advanced remote access ssh login keys password network",
     "ersaid": "ersa id account sign in sign out profile name email photo picture login identity oidc",
-    "advanced": "advanced settings config developer channel url", "activity": "activity history jobs log tasks",
+    "activity": "activity history jobs log tasks",
+    "developer": "developer options mode ring channel account address url devices default apps identity",
 }
 
 
@@ -226,6 +226,11 @@ def installing_title(version=""):
 def percent_text(fraction):
     """\"42%\" for a fraction of 0 to 1; empty while the progress is not known yet (a negative fraction)."""
     return "" if fraction is None or fraction < 0 else f"{int(max(0.0, min(1.0, fraction)) * 100)}%"
+
+
+def ease_milliseconds(distance):
+    """How long the bar takes to cover `distance` (a fraction of the whole): a hair for a small step, at most a second."""
+    return int(180 + 820 * max(0.0, min(1.0, distance)) ** 0.5)
 
 
 INSTALL_KINDS = ("updates.install", "updates.install_latest")
@@ -401,15 +406,25 @@ def key_form_problem(user, key):
 
 # -- advanced ------------------------------------------------------------------------------------
 
-# Settings Deck does not list: they are set by a preseed or the command line, never edited here (the account provider).
-HIDDEN_SETTING_PREFIXES = ("identity.",)
+# Where each setting is edited. The update source's address is changed on the command line only, the automatic-update switches live on the
+# Updates page and the developer-mode switch on the Developer Options page, so none of those is listed as a generic row.
+NOT_LISTED = frozenset({"ota.url", "ota.auto_check", "ota.auto_update", "system.developer_mode"})
+DEVELOPER_SETTINGS = ("identity.", "devices.", "apps.", "ota.ring")
+
+
+def setting_area(key):
+    """'' (not listed), 'developer' (Developer Options) or 'advanced'."""
+    if key in NOT_LISTED:
+        return ""
+    return "developer" if key.startswith(DEVELOPER_SETTINGS) else "advanced"
 
 
 def setting_hidden(key):
-    return key.startswith(HIDDEN_SETTING_PREFIXES)
+    """True when the Advanced page does not list the setting."""
+    return setting_area(key) != "advanced"
 
 
-GROUP_TITLES = {"ota": _("Updates"), "system": _("System"), "apps": _("Applications")}
+GROUP_TITLES = {"ota": _("Updates"), "system": _("System"), "apps": _("Default applications"), "identity": _("Ersa ID"), "devices": _("Devices")}
 
 
 def config_group(key):
@@ -529,15 +544,12 @@ PAGE_BLURBS = {
     "updates": _("Check to see whether an update is available."),
     "ersaid": _("Your Ersa ID account on this computer."),
     "bundles": _("System-level software such as codecs and tools."),
-    "repositories": _("Where the packages for bundles come from."),
-    "appsources": _("Where applications come from."),
-    "packages": _("Everything the system image contains."),
+    "repositories": _("Where software comes from, and what the system image contains."),
     "slots": _("The two system copies, so an update can fall back."),
     "encryption": _("Whether your files are protected if someone takes the disk."),
-    "appearance": _("How the computer starts up."),
-    "remote": _("Sign in from another computer."),
-    "advanced": _("Every setting, with what it does."),
+    "advanced": _("Remote access and other settings for experienced users."),
     "activity": _("What the system did, and how it went."),
+    "developer": _("For building and fixing the system. These options are off unless you turn them on."),
 }
 
 
@@ -581,7 +593,7 @@ def remote_trust_text(info):
     return "\n\n".join(l for l in lines if l)
 
 
-def identity_view(settings, session):
+def identity_view(settings, session, reason=""):
     """What the Ersa ID page shows. `settings` is identity.settings_from(...); `session` the stored session or None.
     state: off (switched off), unset (no provider named), out (not signed in), in (signed in)."""
     if not settings.get("enabled", True):
@@ -591,7 +603,7 @@ def identity_view(settings, session):
     if not settings.get("configured"):
         return {"state": "unset", "name": "", "email": "", "initials": "", "provider": provider}
     if not session:
-        return {"state": "out", "name": "", "email": "", "initials": "", "provider": provider}
+        return {"state": "out", "name": "", "email": "", "initials": "", "provider": provider, "reason": reason}
     claims = session.get("claims", {})
     email = claims.get("email", "")
     known = claims.get("name") or claims.get("preferred_username") or email.split("@")[0]

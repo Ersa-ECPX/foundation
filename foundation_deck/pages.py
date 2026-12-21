@@ -140,6 +140,31 @@ class Overview(Page):
         self.add(hero)
         self.system = self.group(_("This system"))
         self.facts = {}
+        self._taps, self._last_tap = 0, 0.0
+        tap = Gtk.GestureClick()
+        tap.connect("released", lambda *_a: self.version_tapped())
+        self.version_label.add_controller(tap)
+
+    TAPS_TO_UNLOCK = 7
+
+    def version_tapped(self):
+        """Seven quick taps on the version turn developer options on (the way phones hide theirs). Asking for the administrator's
+        password happens in the call, not here."""
+        now = time.monotonic()
+        self._taps = self._taps + 1 if now - self._last_tap < 2.0 else 1
+        self._last_tap = now
+        left = self.TAPS_TO_UNLOCK - self._taps
+        if self.win.developer:
+            if self._taps == 1:
+                self.win.toast(_("Developer options are already on."))
+            return
+        if 0 < left <= 3:
+            self.win.toast(_.ngettext("{count} more tap to turn on developer options", "{count} more taps to turn on developer options", left).format(count=left))
+        elif left <= 0:
+            self._taps = 0
+            self.ask("Config", "Set", "(sv)", ("system.developer_mode", GLib.Variant.new_boolean(True)),
+                     lambda _v=None: (self.win.toast(_("Developer options are on.")), self.win.update_developer()),
+                     lambda error: self.win.toast(model.error_text(error.name, error.message)))
 
     def load(self):
         self.facts = {}
@@ -183,8 +208,12 @@ class Updates(Page):
         # While an update installs this is all the page shows: the real progress, and the step it is on.
         self.installing, self._pulse = False, 0
         self.progress_bar = Gtk.ProgressBar(hexpand=True, css_classes=["update-progress"])
-        self.progress_percent = Gtk.Label(label="", css_classes=["title-3"], halign=Gtk.Align.CENTER)
-        self.progress_step = Gtk.Label(label="", css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER)
+        self.progress_percent = Gtk.Label(label="", css_classes=["update-percent"], halign=Gtk.Align.CENTER)
+        # the step changes with a crossfade; the bar and the percentage move together, eased, instead of jumping
+        self.progress_step = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=250,
+                                       hhomogeneous=False, vhomogeneous=False, halign=Gtk.Align.CENTER)
+        self._step_flip, self._step_text = 0, ""
+        self._shown, self._animation = 0.0, None
         self.progress_note = Gtk.Label(label=_("Nothing restarts the computer by itself."), css_classes=["dim-label", "caption"],
                                        halign=Gtk.Align.CENTER)
         self.progress = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, visible=False, margin_top=8)
@@ -199,16 +228,24 @@ class Updates(Page):
             row.connect("notify::active", lambda r, _p, k=key: self.set_switch(r, k))
             self.switches[key] = row
             auto.add(row)
-        self.developer_group = self.group(_("Developer mode"), _("Developer mode is on, so an update without a signature may be installed."))
-        self.unsigned_row = Adw.SwitchRow(title=_("Install without checking the signature"),
-                                          subtitle=_("For images you built yourself. Anything can be installed this way."))
-        self.developer_group.add(self.unsigned_row)
-        self.developer_group.set_visible(False)
-        local = self.group(_("Install from a file"), _("For an update you built or were given. It is checked against the trusted keys."))
-        self.local_group = local
-        row = Adw.ActionRow(title=_("Update file"), subtitle=_("A .tar.zst archive"))
-        row.add_suffix(text_button(_("Choose…"), self.choose_file))
-        local.add(row)
+        # Less common ways to update are behind one button, so the page keeps to checking, installing and restarting.
+        self.advanced_button = text_button(_("Advanced"), self.show_advanced, "flat")
+        self.advanced_button.set_halign(Gtk.Align.CENTER)
+        self.add(self.advanced_button)
+
+    def show_advanced(self):
+        dialog = Adw.Dialog(title=_("Advanced"), content_width=480)
+        group = Adw.PreferencesGroup(description=_("Other ways to update. Every update is checked against the trusted keys."))
+        row = Adw.ActionRow(title=_("Install from a file"), subtitle=_("An update archive (.tar.zst) you built or were given."), activatable=True)
+        row.add_suffix(icons.image("go-next-symbolic"))
+        row.connect("activated", lambda _r: (dialog.close(), self.choose_file()))
+        group.add(row)
+        page = Adw.PreferencesPage()
+        page.add(group)
+        toolbar = Adw.ToolbarView(content=page)
+        toolbar.add_top_bar(Adw.HeaderBar())
+        dialog.set_child(toolbar)
+        dialog.present(self.win)
 
     def set_switch(self, row, key):
         if getattr(row, "_loading", False):
@@ -230,12 +267,6 @@ class Updates(Page):
     def load(self):
         for key, row in self.switches.items():
             self.load_switch(key, row)
-
-        def developer(value):
-            self.developer_group.set_visible(bool(value) and not self.installing)
-            if not value:
-                self.unsigned_row.set_active(False)
-        self.ask("Config", "Get", "(s)", ("system.developer_mode",), developer, lambda _e: None)
 
         def pending(value):
             self.pending = value
@@ -268,13 +299,13 @@ class Updates(Page):
         self.installing = True
         self.error.set_revealed(False)
         self.actions.set_visible(False)
-        for group in (self.auto_group, self.developer_group, self.local_group):
+        for group in (self.auto_group, self.advanced_button):
             group.set_visible(False)
         self.status.remove_css_class("available")
         self.status.set_label(model.installing_title(self.available.get("version", "") if self.available.get("available") else ""))
-        self.progress_bar.set_fraction(0.0)
+        self._show_fraction(0.0)
         self.progress_percent.set_label("")
-        self.progress_step.set_label(_("Starting…"))
+        self._set_step(_("Starting…"), animate=False)
         self.progress.set_visible(True)
         self._pulse = GLib.timeout_add(150, self._pulse_tick)
 
@@ -290,24 +321,62 @@ class Updates(Page):
     def job_event(self, kind, *args):
         """The job's step and progress, as the daemon reports them (the fraction covers the whole install, download included)."""
         if kind == "step":
-            self.progress_step.set_label(args[1])
+            self._set_step(args[1])
         elif kind == "progress":
             self._fraction = args[0]
-            self.progress_bar.set_fraction(max(0.0, min(1.0, args[0])))
-            self.progress_percent.set_label(model.percent_text(args[0]))
+            self._ease_to(max(0.0, min(1.0, args[0])))
+
+    def _set_step(self, text, animate=True):
+        """Show the step the install is on; a new step fades in over the old one."""
+        if text == self._step_text:
+            return
+        self._step_text = text
+        self._step_flip += 1
+        label = Gtk.Label(label=text, css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER)
+        name = f"step{self._step_flip}"
+        previous = self.progress_step.get_visible_child()
+        self.progress_step.add_named(label, name)
+        if not animate:
+            self.progress_step.set_transition_type(Gtk.StackTransitionType.NONE)
+        self.progress_step.set_visible_child(label)
+        self.progress_step.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        if previous is not None:
+            GLib.timeout_add(400, lambda: self.progress_step.remove(previous) and False)
+
+    def _show_fraction(self, fraction):
+        self._shown = fraction
+        self.progress_bar.set_fraction(fraction)
+        self.progress_percent.set_label(model.percent_text(fraction) if self._fraction >= 0 else "")
+
+    def _ease_to(self, target):
+        """Move the bar and the percentage to `target` over a moment (longer for a bigger jump), never backwards."""
+        if self._animation is not None:
+            self._animation.skip()
+        target = max(target, self._shown)
+        if target == self._shown:
+            return
+        self._animation = Adw.TimedAnimation.new(
+            self.progress_bar, self._shown, target, model.ease_milliseconds(target - self._shown),
+            Adw.CallbackAnimationTarget.new(self._show_fraction))
+        self._animation.set_easing(Adw.Easing.EASE_OUT_CUBIC)
+        self._animation.play()
 
     def job_finished(self, problem):
         """The install ended: bring the page back. A problem is shown on the page; a success is shown by the reloaded state."""
         self.installing = False
         self._fraction = -1.0
+        if self._animation is not None:
+            self._animation.skip()
+            self._animation = None
+        self._shown, self._step_text = 0.0, ""
         self.progress.set_visible(False)
         self.actions.set_visible(True)
-        for group in (self.auto_group, self.local_group):
+        for group in (self.auto_group, self.advanced_button):
             group.set_visible(True)
         if problem:
             self.error.set_title(problem)
             self.error.set_revealed(True)
-        # the developer group follows the setting, and the buttons follow what is available: load() sets both again
+        # the buttons follow what is available: load() sets them again
 
     def adopt_running_install(self):
         """An update that is already installing (the automatic one, or started elsewhere) shows here too."""
@@ -344,9 +413,8 @@ class Updates(Page):
         self.ask("Updates", "Check", None, None, got, failed, timeout=120_000)
 
     def install(self):
-        method = "InstallLatestUnsigned" if self.unsigned_row.get_active() else "InstallLatest"
         self.begin_install()
-        self.win.run_job(self.win.job_call("Updates", method, None, None),
+        self.win.run_job(self.win.job_call("Updates", "InstallLatest", None, None),
                          lambda r: self.win.toast(_("Version {version} is ready. Restart to use it.").format(version=r.get("version", ""))),
                          _("Installing the update…"), watch=self)
 
@@ -356,21 +424,18 @@ class Updates(Page):
             if kind != "file":
                 self.win.toast(problem or _("That file cannot be used."))
                 return
-            choices = [("ok", _("Install"), "suggested")]
-            if self.developer_group.get_visible():          # developer mode: an image you built yourself may have no signature
-                choices.append(("unsigned", _("Install Without Signature"), "destructive"))
             self.win.confirm_choice(
                 _("Install this update?"), f"{os.path.basename(path)}\n\nThe signature is checked against the trusted keys.",
-                choices, lambda response: self.install_file(path, response == "unsigned"))
+                [("ok", _("Install"), "suggested")], lambda response: self.install_file(path) if response == "ok" else None)
         self.win.choose_file(_("Choose an update file"), ("*.tar.zst", "*.tar", "*.zst"), _("Update archives"), chosen)
 
-    def install_file(self, path, unsigned):
+    def install_file(self, path):
         opened = self.win.open_fd(path)
         if opened is None:
             return
         fds, index = opened
         self.begin_install()
-        self.win.run_job(self.win.job_call("Updates", "Install", "(hsbb)", (index, "", unsigned, False), fds=fds),
+        self.win.run_job(self.win.job_call("Updates", "Install", "(hsb)", (index, "", False), fds=fds),
                          lambda r: self.win.toast(_("Version {version} is ready. Restart to use it.").format(version=r.get("version", ""))),
                          _("Installing the update…"), watch=self)
 
@@ -495,9 +560,23 @@ class Repositories(Page):
         self.add(self.find)
         self.results = self.group(_("Results"))
         self.results.set_visible(False)
+        self.apps = AppSourcesSection(self)
+        image = self.group(_("System image"))
+        row = Adw.ActionRow(title=_("Base packages"), subtitle=_("Everything the system image contains."), activatable=True)
+        row.add_suffix(icons.image("go-next-symbolic"))
+        row.connect("activated", lambda _r: self.show_packages())
+        image.add(row)
+        self.packages = None
+
+    def show_packages(self):
+        if self.packages is None:
+            self.packages = PackagesDialog(self)
+            self.packages.load()
+        self.packages.present(self.win)
 
     def load(self):
         self.ask("Repos", "List", None, None, self.show)
+        self.apps.load()
 
     def show(self, repos):
         clear(self.group_)
@@ -600,10 +679,12 @@ class Repositories(Page):
 
 # -- Application sources (Flatpak remotes) -------------------------------------------------------
 
-class AppSources(Page):
-    def __init__(self, win):
-        super().__init__(win)
-        self.group_ = self.group(_("Application sources"), _("Where Flatpak applications come from. Every source must be signed. They also "
+class AppSourcesSection:
+    """The Flatpak sources, as a group on the Repos page. `page` is the host: it supplies the group, the calls and the window."""
+
+    def __init__(self, page):
+        self.page, self.win, self.ask, self.empty = page, page.win, page.ask, page.empty
+        self.group_ = page.group(_("Application sources"), _("Where Flatpak applications come from. Every source must be signed. They also "
                                  "show up in app stores such as Bazaar."), text_button(_("Add\u2026"), self.add_dialog))
 
     def load(self):
@@ -671,9 +752,12 @@ class AppSources(Page):
 
 # -- Base packages -------------------------------------------------------------------------------
 
-class Packages(Page):
-    def __init__(self, win):
-        super().__init__(win)
+class PackagesDialog(Adw.Dialog):
+    """The base packages, in a list that pops up over the Repos page."""
+
+    def __init__(self, page):
+        super().__init__(title=_("Base Packages"), content_width=560, content_height=640)
+        self.page = page
         self.store = Gtk.StringList()
         self.count = Gtk.Label(label="", css_classes=["dim-label"], xalign=0)
         self.search = Gtk.SearchEntry(placeholder_text=_("Search the system's packages"))
@@ -684,14 +768,18 @@ class Packages(Page):
         factory = Gtk.SignalListItemFactory()
         factory.connect("setup", lambda _f, item: item.set_child(Gtk.Label(xalign=0, margin_top=5, margin_bottom=5, margin_start=12,
                                                                          margin_end=12, ellipsize=3)))
-        factory.connect("bind", lambda _f, item: item.get_child().set_label(item.get_item().get_string().replace("\t", "   ·   ")))
-        self.view = Gtk.ListView(model=Gtk.NoSelection(model=self.filtered), factory=factory, css_classes=["card"], height_request=420)
-        holder = Gtk.ScrolledWindow(child=self.view, min_content_height=420, vexpand=True, css_classes=["card"])
-        self.add(Gtk.Label(label=_("What the read-only system is made of. Changes come with system updates, not from here."),
-                           xalign=0, wrap=True, css_classes=["dim-label"]))
-        self.add(self.search)
-        self.add(self.count)
-        self.add(holder)
+        factory.connect("bind", lambda _f, item: item.get_child().set_label(item.get_item().get_string().replace("\t", "   \u00b7   ")))
+        self.view = Gtk.ListView(model=Gtk.NoSelection(model=self.filtered), factory=factory)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        column.append(Gtk.Label(label=_("What the read-only system is made of. Changes come with system updates, not from here."),
+                                xalign=0, wrap=True, css_classes=["dim-label"]))
+        column.append(self.search)
+        column.append(self.count)
+        column.append(Gtk.ScrolledWindow(child=self.view, vexpand=True, css_classes=["card"]))
+        toolbar = Adw.ToolbarView(content=column)
+        toolbar.add_top_bar(Adw.HeaderBar())
+        self.set_child(toolbar)
+        self.set_focus(self.search)
 
     def update_count(self):
         total, shown = self.store.get_n_items(), self.filtered.get_n_items()
@@ -702,7 +790,7 @@ class Packages(Page):
             self.store.splice(0, self.store.get_n_items(), [f"{n}\t{v}" for n, v in
                                                           sorted((p.get("name", ""), p.get("version", "")) for p in packages)])
             self.update_count()
-        self.ask("Manager", "ListBasePackages", None, None, got, timeout=120_000)
+        self.page.ask("Manager", "ListBasePackages", None, None, got, timeout=120_000)
 
 
 # -- Boot slots ----------------------------------------------------------------------------------
@@ -764,43 +852,6 @@ class Encryption(Page):
         self.keys.set_visible(bool(view["rows"]))
         for title, subtitle in view["rows"]:
             add_row(self.keys, Adw.ActionRow(title=title, subtitle=subtitle))
-
-
-# -- Appearance ----------------------------------------------------------------------------------
-
-class Appearance(Page):
-    def __init__(self, win):
-        super().__init__(win)
-        group = self.group(_("Boot splash"), _("The picture shown while the computer starts. It changes at the next restart. "
-                           "Colours, wallpaper and fonts of the desktop are in GNOME Settings."))
-        row = Adw.ActionRow(title=_("Style"))
-        box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
-        self.light = Gtk.ToggleButton(label=_("Light"))
-        self.dark = Gtk.ToggleButton(label=_("Dark"), group=self.light)
-        self.loading = False
-        for button, theme in ((self.light, "light"), (self.dark, "dark")):
-            button.connect("toggled", lambda b, t=theme: b.get_active() and self.choose(t))
-            box.append(button)
-        row.add_suffix(box)
-        group.add(row)
-        self.note = Gtk.Label(label="", xalign=0, wrap=True, css_classes=["dim-label"], visible=False)
-        self.add(self.note)
-
-    def load(self):
-        def got(info):
-            self.loading = True
-            (self.dark if info.get("theme") == "dark" else self.light).set_active(True)
-            self.loading = False
-            text = model.splash_text(info)
-            self.note.set_label(text)
-            self.note.set_visible(bool(text))
-        self.ask("Boot", "GetSplash", None, None, got)
-
-    def choose(self, theme):
-        if self.loading:
-            return
-        self.win.run_job(self.win.job_call("Boot", "SetSplash", "(s)", (theme,), timeout=60_000),
-                         lambda _r: self.win.toast(f"The {theme} boot splash starts at the next restart."), _("Changing the boot splash"))
 
 
 # -- Remote access -------------------------------------------------------------------------------
@@ -896,28 +947,28 @@ class Remote(Page):
 
 # -- Advanced ------------------------------------------------------------------------------------
 
-class Advanced(Page):
-    """Every registered setting, grouped by its prefix. Each is one row of the type the schema gives it."""
+class SettingsSection:
+    """The registered settings of one area, grouped by their prefix, each one row of the type the schema gives it. `page` is the host."""
 
-    def __init__(self, win):
-        super().__init__(win)
-        self.groups = {}
+    def __init__(self, page, area):
+        self.page, self.area, self.win, self.ask = page, area, page.win, page.ask
+        self.groups, self._rows = {}, {}
 
     def load(self):
         def listed(values):
-            for key in sorted(k for k in values if not model.setting_hidden(k)):
+            for key in sorted(k for k in values if model.setting_area(k) == self.area):
                 self.ask("Config", "Describe", "(s)", (key,), lambda info, k=key, v=values[key]: self.build(k, info, v))
         self.ask("Config", "List", None, None, listed)
 
     def group_for(self, key):
         title = model.config_group(key)
         if title not in self.groups:
-            self.groups[title] = self.group(title)
+            self.groups[title] = self.page.group(title)
         return self.groups[title]
 
     def build(self, key, info, value):
         group = self.group_for(key)
-        old = getattr(self, "_rows", {}).get(key)
+        old = self._rows.get(key)
         if old is not None:
             group.remove(old)
         kind = info.get("type", "s")
@@ -939,7 +990,6 @@ class Advanced(Page):
             row.connect("apply", lambda r: self.set(key, GLib.Variant.new_string(r.get_text()) if kind == "s"
                                                      else GLib.Variant.new_int32(int(r.get_text() or 0))))
         row.set_sensitive(writable)
-        self._rows = getattr(self, "_rows", {})
         self._rows[key] = row
         group.add(row)
 
@@ -949,6 +999,50 @@ class Advanced(Page):
     def load_one(self, key):
         self.ask("Config", "Get", "(s)", (key,), lambda v: self.ask(
             "Config", "Describe", "(s)", (key,), lambda info: self.build(key, info, v)))
+
+
+class Advanced(Remote):
+    """Remote access, then any other setting meant for experienced users."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.settings = SettingsSection(self, "advanced")
+
+    def load(self):
+        super().load()
+        self.settings.load()
+
+
+# -- Developer options ---------------------------------------------------------------------------
+
+class Developer(Page):
+    """Everything meant for people who build or repair the system. The sidebar shows this page only while developer mode is on."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        group = self.group(_("Developer mode"), _("While it is on, this page is in the sidebar."))
+        self.mode_row = Adw.SwitchRow(title=_("Developer options"), subtitle=_("Turn off to hide these options again."))
+        self.mode_row._loading = False
+        self.mode_row.connect("notify::active", lambda r, _p: None if r._loading else self.set_mode(r.get_active()))
+        group.add(self.mode_row)
+        self.settings = SettingsSection(self, "developer")
+
+    def set_mode(self, on):
+        def failed(error):
+            self.mode_row._loading = True
+            self.mode_row.set_active(not on)
+            self.mode_row._loading = False
+            self.win.toast(model.error_text(error.name, error.message))
+
+        def done(_value=None):
+            self.win.update_developer()
+        self.ask("Config", "Set", "(sv)", ("system.developer_mode", GLib.Variant.new_boolean(on)), done, failed)
+
+    def load(self):
+        self.mode_row._loading = True
+        self.mode_row.set_active(True)
+        self.mode_row._loading = False
+        self.settings.load()
 
 
 # -- Activity ------------------------------------------------------------------------------------
@@ -1043,7 +1137,8 @@ class ErsaId(Page):
             return
         self.settings = identity.settings_from(values or {})
         session = identity.load_session(self.settings["issuer"]) if self.settings["configured"] and self.settings["enabled"] else None
-        view = model.identity_view(self.settings, session)
+        reason = identity.signed_out_reason(self.settings["issuer"]) if self.settings["configured"] and not session else ""
+        view = model.identity_view(self.settings, session, reason)
         self.render(view)
         if view["state"] == "in":
             threading.Thread(target=self.fetch_profile, args=(dict(self.settings), self.epoch), daemon=True).start()
@@ -1188,7 +1283,7 @@ class ErsaId(Page):
         state = view["state"]
         self.name.set_label(view["name"] if state == "in" else "")
         self.name.set_visible(state == "in")
-        self.email.set_label({"in": view["email"], "out": _("Sign in to link this computer to your account."),
+        self.email.set_label({"in": view["email"], "out": view.get("reason") or _("Sign in to link this computer to your account."),
                               "unset": _("No account provider is set up on this computer."),
                               "off": _("Account sign-in is turned off on this computer.")}[state])
         self.avatar.set_text(view["initials"] or "")
@@ -1203,6 +1298,7 @@ class ErsaId(Page):
         self.avatar.set_custom_image(texture)
         if state != "in" and not self.signing_in:
             self.avatar.set_icon_name("avatar-default-symbolic")
+        self.win.set_account(view, texture)
         self.code_group.set_visible(self.signing_in)
         self.sign_in_button.set_visible(state == "out" and not self.signing_in)
         self.open_button.set_visible(self.signing_in)
@@ -1265,8 +1361,8 @@ class ErsaId(Page):
                          lambda: done(identity.logout(self.settings)))
 
 
-PAGE_CLASSES = {"ersaid": ErsaId, "overview": Overview, "appsources": AppSources, "updates": Updates, "bundles": Bundles, "repositories": Repositories, "packages": Packages,
-                "slots": Slots, "encryption": Encryption, "appearance": Appearance, "remote": Remote, "advanced": Advanced, "activity": Activity}
+PAGE_CLASSES = {"ersaid": ErsaId, "overview": Overview, "updates": Updates, "bundles": Bundles, "repositories": Repositories,
+                "slots": Slots, "encryption": Encryption, "advanced": Advanced, "activity": Activity, "developer": Developer}
 
 
 for _name, _class in PAGE_CLASSES.items():

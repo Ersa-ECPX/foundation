@@ -69,12 +69,23 @@ def pending(paths):
 
 
 def clear_pending(paths):
-    """Forget a waiting update once the system runs it (or something newer). Returns True if it was cleared."""
+    """Forget a waiting update once the system runs it (or something newer), or once no slot holds it any more (the install
+    was cut short, the slot was emptied or reinstalled: "ready, restart" must not outlive the image it promises).
+    Returns True if it was cleared."""
     waiting = pending(paths)
     if not waiting:
         return False
     running = osinfo.os_release(paths["os_release"]).get("IMAGE_VERSION")
-    if running and running == waiting.get("version"):
+    gone = False
+    if not (running and running == waiting.get("version")):
+        try:
+            layout = slots.discover(paths)
+        except (Failed, Unavailable, OSError):
+            layout = None                          # the boot partition cannot be read now: keep the record
+        if layout is not None and layout.esp:
+            gone = not any(slot.version == waiting.get("version") and slot.state != "empty" and slot.entry
+                           for slot in layout.slots)
+    if (running and running == waiting.get("version")) or gone:
         try:
             os.unlink(pending_path(paths))
         except OSError:
@@ -193,8 +204,7 @@ def read_archive(path, stage, paths, unsigned=False, runner=run, progress=lambda
                     verified = True
                 else:
                     if not keys:
-                        raise Failed("no image signing key is installed, so the update cannot be verified; "
-                                     "pass unsigned only for an image you built yourself")
+                        raise Failed("no image signing key is installed, so the update cannot be verified")
                     if signature is None or not repos.verify_detached(manifest_bytes, signature, keys, runner):
                         raise Failed("the update is not signed by a trusted image signing key")
                     verified = True
@@ -352,7 +362,7 @@ def _write_slot(layout, manifest, files, target, force, ctx, runner, opener):
     ctx.progress(0.86)
     return slot, slot.label, entry_file, length
 
-def install(paths, archive, ctx, target="", unsigned=False, force=False, runner=run, opener=open, mount=None):
+def install(paths, archive, ctx, target="", force=False, runner=run, opener=open, mount=None):
     """Install the update in `archive` into the standby slot and prepare the next boot. Returns a summary."""
     layout = slots.discover(paths)
     if not layout.esp:
@@ -364,7 +374,7 @@ def install(paths, archive, ctx, target="", unsigned=False, force=False, runner=
     stage = tempfile.mkdtemp(dir=staging, prefix="update.")
     try:
         ctx.step("verify", "Checking the update")
-        manifest, files, signed = read_archive(archive, stage, paths, unsigned, runner, lambda f: ctx.progress(0.3 * f))
+        manifest, files, signed = read_archive(archive, stage, paths, runner=runner, progress=lambda f: ctx.progress(0.3 * f))
         version = manifest["version"]
         slot, label, entry_file, length = _write_slot(layout, manifest, files, target, force, ctx, runner, opener)
     finally:

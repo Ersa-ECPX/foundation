@@ -7,7 +7,7 @@ from ..workerlib import worker
 @worker("updates.install")
 def install(ctx):
     return updates.install(ctx.paths, ctx.arg("path"), ctx, target=ctx.arg("target", str, ""),
-                           unsigned=ctx.arg("unsigned", bool, False), force=ctx.arg("force", bool, False))
+                           force=ctx.arg("force", bool, False))
 
 
 @worker("updates.pending")
@@ -28,4 +28,4 @@ def available(ctx):
 
 @worker("updates.install_latest")
 def install_latest(ctx):
-    return ota.install_latest(ctx.paths, ctx.arg("url"), ctx.arg("arch"), ctx.arg("ring"), ctx, unsigned=ctx.arg("unsigned", bool, False))
+    return ota.install_latest(ctx.paths, ctx.arg("url"), ctx.arg("arch"), ctx.arg("ring"), ctx)

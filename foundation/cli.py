@@ -420,8 +420,7 @@ def cmd_update_install(client, args):
 def _install_update_file(client, args, path):
     if not args.json:
         ui.title("Install a system update")
-        ui.kv([("Update file", path), ("Signature", "not checked (you said this image is your own)" if args.unsigned
-                                                     else "must be signed by a trusted image signing key")])
+        ui.kv([("Update file", path), ("Signature", "must be signed by a trusted image signing key")])
         print()
         ui.note("The new system is written to the spare slot; the running system is not changed and keeps working. Your "
                 "bundles are rebuilt for the new system, and it starts on the next restart. If it does not start properly, "
@@ -430,7 +429,7 @@ def _install_update_file(client, args, path):
     if not sure(args, "Install this update?"):
         return 1
     fds, index = open_rpm(path)
-    code, job = run_job(client, args, "Updates", "Install", "(hsbb)", index, args.slot or "", bool(args.unsigned), bool(args.force), fds=fds)
+    code, job = run_job(client, args, "Updates", "Install", "(hsb)", index, args.slot or "", bool(args.force), fds=fds)
     if job is not None and job.ok and not args.json:
         result = job.result
         ui.kv([("Version", result["version"]), ("Installed in", f"slot {result['slot']}"),
@@ -1317,6 +1316,9 @@ def cmd_identity_status(client, args):
     else:
         who = claims.get("email") or claims.get("preferred_username") or claims.get("name") or claims.get("sub")
         ui.kv([("Signed in", ui.badge("ok", who) if session and who else (ui.badge("ok", "yes") if session else "no"))])
+        reason = "" if session else identity.signed_out_reason(provider["issuer"])
+        if reason:
+            ui.kv([("Signed out because", reason)])
     print()
     return 0
 
@@ -1639,7 +1641,6 @@ def build_parser():
     install_update = add(update, "install", cmd_update_install, "install an update file (.tar.zst) into the spare slot", yes=True, wait=True)
     install_update.add_argument("archive", metavar="FILE")
     install_update.add_argument("--slot", help="install into this slot (default: the spare one)")
-    install_update.add_argument("--unsigned", action="store_true", help="skip the signature check, for an image you built yourself (needs developer mode: foundation config set system.developer_mode true)")
     install_update.add_argument("--force", action="store_true", help="install even if this version is already installed or is older than the running system")
     check_update = add(update, "check", cmd_update_check, "ask the update source whether a newer update exists", yes=True, wait=True)
     check_update.add_argument("--install", action="store_true", help="download and install it if there is one")

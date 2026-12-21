@@ -47,7 +47,7 @@ def cmdline(roothash):
     return f"ro quiet splash roothash={roothash}"
 
 
-@unittest.skipUnless(support.tool_available("sfdisk"), "needs sfdisk")
+@unittest.skipUnless(support.tool_available("sfdisk") and GPG, "needs sfdisk and gpg")      # every update is signature-checked
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -69,6 +69,7 @@ class Base(unittest.TestCase):
         self.addCleanup(self.system.cleanup)
         self.paths = self.system.paths
         self.ctx = support.Recorder()
+        self.trust(self.good_key)                  # an update is always checked: tests sign theirs with this key by default
 
     def uki(self, roothash=NEW_HASH):
         self.uki_bytes = support.build_pe(cmdline(roothash).encode(), raw_size=1024)
@@ -84,7 +85,7 @@ class Base(unittest.TestCase):
         data = {k: v for k, v in data.items() if v is not None}
         return json.dumps(data).encode()
 
-    def archive(self, manifest=None, tree=None, with_tree=True, uki=None, root=None, extra=(), signed_by=None, order=None):
+    def archive(self, manifest=None, tree=None, with_tree=True, uki=None, root=None, extra=(), signed_by="good", order=None):
         manifest = manifest or self.manifest()
         entries = [("manifest.json", manifest)]
         if signed_by:
@@ -111,7 +112,6 @@ class Base(unittest.TestCase):
         shutil.copy(key, os.path.join(directory, "ersa-image-test.asc"))
 
     def install(self, path, opener=None, **kw):
-        kw.setdefault("unsigned", True)
         kw.setdefault("mount", self.fake_mount)
         return updates.install(self.paths, path, self.ctx, runner=run, opener=opener or self.system.opener(), **kw)
 
@@ -247,6 +247,15 @@ class Installing(Base):
         self.assertTrue(updates.clear_pending(self.paths))
         self.assertEqual(updates.pending(self.paths), {})
 
+    def test_a_restart_is_not_pending_for_an_image_no_slot_holds(self):
+        """Deck kept saying "ready, restart" for an update whose slot had been emptied."""
+        self.install(self.archive())
+        self.assertEqual(updates.pending(self.paths)["version"], "0.3.0")
+        self.assertFalse(updates.clear_pending(self.paths), "the new slot still holds it")
+        os.unlink(os.path.join(self.system.esp, "EFI/Linux", "ecp_0.3.0+3.efi"))      # nothing boots that slot any more
+        self.assertTrue(updates.clear_pending(self.paths))
+        self.assertEqual(updates.pending(self.paths), {})
+
     def test_bundles_are_prepared_against_the_new_image(self):
         mounted = []
 
@@ -261,9 +270,9 @@ class Installing(Base):
 
         def runner(cmd, timeout=60, input_bytes=None):
             calls.append(cmd)
-            return run(cmd, timeout, input_bytes) if cmd[0] == "sfdisk" else (0, "", "")
+            return run(cmd, timeout, input_bytes) if cmd[0] in ("sfdisk", "gpg", "gpgv") else (0, "", "")
         self.system.efivar("LoaderInfo", "systemd-boot")
-        updates.install(self.paths, self.archive(), self.ctx, unsigned=True, runner=runner, opener=self.system.opener(),
+        updates.install(self.paths, self.archive(), self.ctx, runner=runner, opener=self.system.opener(),
                         mount=self.fake_mount)
         self.assertIn(["bootctl", "set-oneshot", "ecp_0.3.0.efi"], calls)
         self.assertNotIn(["bootctl", "set-default", "ecp_0.3.0.efi"], calls)
@@ -354,15 +363,14 @@ class Refusing(Base):
         self.root = b"\0" * (5 * MIB)
         self.refuse(self.archive(), "does not fit", InvalidArgument)
 
-    def test_a_signed_update_needs_a_trusted_key_unless_told_otherwise(self):
-        self.refuse(self.archive(), "no image signing key", unsigned=False)
+    def test_a_signed_update_needs_a_trusted_key(self):
+        shutil.rmtree(os.path.join(self.paths["root"], "usr/share/foundation/keys"))
+        self.refuse(self.archive(), "no image signing key")
 
-    @unittest.skipUnless(GPG, "needs gpg")
     def test_signatures(self):
-        self.trust(self.good_key)
-        self.refuse(self.archive(), "not signed", unsigned=False)
-        self.refuse(self.archive(signed_by="bad"), "not signed by a trusted", unsigned=False)
-        result = self.install(self.archive(signed_by="good"), unsigned=False)
+        self.refuse(self.archive(signed_by=None), "not signed")
+        self.refuse(self.archive(signed_by="bad"), "not signed by a trusted")
+        result = self.install(self.archive(signed_by="good"))
         self.assertTrue(result["signed"])
         self.assertEqual((self.table()[3].uuid, self.table()[4].uuid), verity.uuids(NEW_HASH))
 
@@ -506,8 +514,9 @@ class ArchiveScript(Base):
             handle.write(NEW_HASH + "\n")
         with open(os.path.join(work, "src/ecp_0.3.0.efi"), "wb") as handle:
             handle.write(self.uki())
-        subprocess.run([sys.executable, script, "0.3.0", "--device", "pc-x86-64", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out")],
-                       check=True, capture_output=True)
+        env = dict(os.environ, ECP_SIGN_KEY="good@example.org", GNUPGHOME=os.path.join(self.keys, "good"))
+        subprocess.run([sys.executable, script, "0.3.0", "--device", "pc-x86-64", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out"), "--sign"],
+                       check=True, capture_output=True, env=env)
         archive = os.path.join(work, "out", "ecp_0.3.0-pc-x86-64.tar.zst")
         result = self.install(archive)
         self.assertEqual((result["version"], result["label"]), ("0.3.0", "ecp-root-b"))
@@ -554,7 +563,7 @@ class ArchiveScript(Base):
     def test_a_signed_archive_verifies_against_the_installed_key(self):
         self.trust(self.good_key)
         archive = self.make("--sign", env={"ECP_SIGN_KEY": "good@example.org", "GNUPGHOME": os.path.join(self.keys, "good")})
-        self.assertTrue(self.install(archive, unsigned=False)["signed"])
+        self.assertTrue(self.install(archive)["signed"])
 
     @unittest.skipUnless(GPG, "needs gpg")
     def test_the_key_script_and_the_archive_script_work_together(self):
@@ -572,7 +581,7 @@ class ArchiveScript(Base):
                                      capture_output=True, text=True).stdout.split("fpr:::::::::")[1].split(":")[0]
         env = {"GNUPGHOME": os.path.join(made, "gnupg"), "ECP_SIGN_KEY": fingerprint,
                "ECP_SIGN_PASSPHRASE_FILE": os.path.join(made, "passphrase.txt")}
-        self.assertTrue(self.install(self.make("--sign", env=env), unsigned=False)["signed"])
+        self.assertTrue(self.install(self.make("--sign", env=env))["signed"])
 
     @unittest.skipUnless(GPG, "needs gpg")
     def test_a_signed_archive_whose_manifest_was_changed_is_refused(self):
@@ -585,7 +594,7 @@ class ArchiveScript(Base):
         with open(path, "wb") as handle:
             handle.write(changed)
         with self.assertRaisesRegex(Failed, "not signed by a trusted"):
-            self.install(path, unsigned=False)
+            self.install(path)
         self.untouched()
 
 

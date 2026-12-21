@@ -187,9 +187,11 @@ class Text(unittest.TestCase):
         self.assertFalse(model.slot_can_release({"name": "b", "version": ""}))
 
     def test_sections_are_grouped_like_a_settings_app(self):
-        self.assertEqual([h for h, _p in model.SECTIONS], [None, "Account", "Software", "System", "History"])
-        software = dict(model.SECTIONS)["Software"]
-        self.assertEqual([p[0] for p in software], ["updates", "bundles", "repositories", "appsources", "packages"])
+        self.assertEqual([h for h, _p in model.SECTIONS], [None, "Software", "System", "History", "Developer"])
+        self.assertEqual([p[0] for p in model.SECTIONS[0][1]], ["ersaid", "overview"])           # the account card, then the overview
+        self.assertEqual([p[0] for p in dict(model.SECTIONS)["Software"]], ["updates", "bundles", "repositories"])
+        self.assertEqual([p[0] for p in dict(model.SECTIONS)["System"]], ["slots", "encryption", "advanced"])
+        self.assertEqual(model.DEVELOPER_PAGES, {"developer"})
 
     def test_failed_update_and_search(self):
         slots = [{"name": "a", "running": True, "version": "1.0.0", "entry": "e", "tries_left": -1},
@@ -198,8 +200,10 @@ class Text(unittest.TestCase):
         slots[1]["tries_left"] = 2
         self.assertEqual(model.failed_update(slots), "")
         self.assertIn("1.1.0", model.rollback_text("1.1.0"))
-        self.assertTrue(model.page_matches("remote", "Remote Access", "ssh"))
-        self.assertTrue(model.page_matches("remote", "Remote Access", "ssh keys"))
+        self.assertTrue(model.page_matches("advanced", "Advanced", "ssh"))
+        self.assertTrue(model.page_matches("advanced", "Advanced", "ssh keys"))
+        self.assertTrue(model.page_matches("repositories", "Repos", "base packages"))
+        self.assertTrue(model.page_matches("repositories", "Repos", "flathub"))
         self.assertFalse(model.page_matches("slots", "Boot Slots", "ssh"))
         self.assertTrue(model.page_matches("slots", "Boot Slots", ""))
         self.assertIn("UEFI", model.splash_text({"uefi": False}))
@@ -216,6 +220,13 @@ class Text(unittest.TestCase):
         self.assertEqual(model.error_text("Failed", ""), "That did not work.")
         self.assertEqual(model.error_text("Failed", url), "That did not work.")
         self.assertEqual(model.error_text("Failed", "no address here"), "no address here")
+
+    def test_the_bar_eases_longer_for_a_bigger_step(self):
+        small, large = model.ease_milliseconds(0.01), model.ease_milliseconds(0.5)
+        self.assertTrue(180 <= small < large <= 1000)
+        self.assertEqual(model.ease_milliseconds(0), 180)
+        self.assertEqual(model.ease_milliseconds(5), 1000)
+        self.assertEqual(model.ease_milliseconds(-1), 180)
 
     def test_ssh_needs_a_way_in(self):
         self.assertTrue(model.ssh_needs_a_way_in(False, False))
@@ -241,7 +252,7 @@ class Text(unittest.TestCase):
 
     def test_pages(self):
         self.assertEqual(len(model.PAGES), len({p[0] for p in model.PAGES}))
-        self.assertEqual(model.PAGES[0][0], "overview")
+        self.assertEqual(model.PAGES[1][0], "overview")
         self.assertNotIn("ECP", model.PRODUCT)
 
 
@@ -327,9 +338,13 @@ class Window(BootDaemon):
         by_label["Sign In"].emit("clicked")
         self.assertEqual(calls, ["decline", "accept"])
 
-    def test_the_identity_settings_are_not_listed_in_advanced(self):
-        self.assertTrue(model.setting_hidden("identity.issuer") and model.setting_hidden("identity.client_id"))
-        self.assertFalse(model.setting_hidden("ota.url"))
+    def test_each_setting_has_one_place(self):
+        for key in ("identity.issuer", "identity.client_id", "devices.url", "devices.enabled", "apps.default_apps", "ota.ring"):
+            self.assertEqual(model.setting_area(key), "developer", key)
+        for key in ("ota.url", "ota.auto_check", "ota.auto_update", "system.developer_mode"):
+            self.assertEqual(model.setting_area(key), "", key)          # the address is set on the command line only; the rest have their own switch
+        self.assertEqual(model.setting_area("something.new"), "advanced")
+        self.assertTrue(model.setting_hidden("identity.issuer") and not model.setting_hidden("something.new"))
 
     def test_every_page_but_the_overview_opens_with_the_same_header(self):
         for name, title, _icon in model.PAGES:
@@ -339,7 +354,7 @@ class Window(BootDaemon):
                 continue
             self.assertEqual(page.heading.get_label(), title)
             self.assertTrue(page.blurb.get_label(), name)
-        self.assertFalse(self.window.pages["remote"].actions.get_visible())      # no main action: no empty row
+        self.assertFalse(self.window.pages["advanced"].actions.get_visible())      # no main action: no empty row
         self.assertTrue(self.window.pages["updates"].actions.get_visible())
 
     def test_the_overview_shows_neither_software_nor_project_nor_built_from(self):
@@ -354,7 +369,54 @@ class Window(BootDaemon):
         for name, _title, _icon in model.PAGES:
             self.assertIn(name, self.window.pages)
             self.assertIn(name, self.window.rows)
-        self.assertEqual([h for h, _p in model.SECTIONS], [None, "Account", "Software", "System", "History"])
+        self.assertEqual([h for h, _p in model.SECTIONS], [None, "Software", "System", "History", "Developer"])
+
+    def test_the_developer_page_is_in_the_sidebar_only_while_developer_mode_is_on(self):
+        row = self.window.rows["developer"]
+        self.window.set_developer(False)
+        self.assertFalse(self.window._filter(row))
+        self.assertFalse(self.window._filter(self.window.rows["slots"]) is False)           # the other pages are not affected
+        self.window.set_developer(True)
+        self.assertTrue(self.window._filter(row))
+        self.window.select("developer")
+        self.window.set_developer(False)                                                    # turned off while it is open: back to the overview
+        self.assertEqual(self.window.current, "overview")
+
+    def test_the_window_learns_about_developer_mode_from_the_daemon(self):
+        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", True))
+        self.window.update_developer()
+        self.pump(lambda: self.window.developer)
+        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", False))
+        self.window.update_developer()
+        self.pump(lambda: not self.window.developer)
+
+    def test_seven_taps_on_the_version_turn_developer_options_on(self):
+        page = self.window.pages["overview"]
+        for _ in range(7):
+            page.version_tapped()
+        self.pump(lambda: self.window.developer)
+        self.assertEqual(self.call(CONFIG, "Get", "(s)", "system.developer_mode")[0], True)
+
+    def test_the_developer_page_holds_the_account_address_devices_default_apps_and_ring(self):
+        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", True))
+        page = self.show("developer")
+        self.pump(lambda: len(page.settings._rows) >= 9)
+        self.assertEqual(sorted(page.settings.groups), ["Default applications", "Devices", "Ersa ID", "Updates"])
+        self.assertEqual(sorted(page.settings._rows), ["apps.default_apps", "devices.enabled", "devices.sync_hostname", "devices.url",
+                                                       "identity.client_id", "identity.enabled", "identity.issuer", "identity.scopes", "ota.ring"])
+
+    def test_the_account_card_shows_the_name_and_the_signed_out_prompt(self):
+        window = self.window
+        window.set_account({"state": "out", "name": "", "email": "", "initials": ""}, None)
+        self.assertEqual((window.account_name.get_label(), window.account_detail.get_label()), ("Sign in", "Ersa ID"))
+        window.set_account({"state": "in", "name": "Gagan M.", "email": "g@example.org", "initials": "GM"}, None)
+        self.assertEqual((window.account_name.get_label(), window.account_detail.get_label(), window.account_avatar.get_text()),
+                         ("Gagan M.", "g@example.org", "GM"))
+
+    def test_the_updates_page_keeps_file_installs_behind_advanced(self):
+        page = self.show("updates")
+        self.assertEqual(page.advanced_button.get_label(), "Advanced")
+        self.assertFalse(hasattr(page, "local_group") or hasattr(page, "unsigned_row") or hasattr(page, "developer_group"))
 
     def test_overview_shows_the_running_version(self):
         page = self.window.pages["overview"]
@@ -388,16 +450,16 @@ class Window(BootDaemon):
         self.assertEqual(page.status.get_label(), "Installing version 1.0.3")
         self.assertTrue(page.progress.get_visible())
         self.assertFalse(page.actions.get_visible())
-        self.assertFalse(any(g.get_visible() for g in (page.auto_group, page.developer_group, page.local_group)))
+        self.assertFalse(any(g.get_visible() for g in (page.auto_group, page.advanced_button)))
         page.job_event("step", "write", "Writing the system image")
         page.job_event("progress", 0.42)
-        self.assertEqual((page.progress_step.get_label(), page.progress_percent.get_label()), ("Writing the system image", "42%"))
+        self.assertEqual((page.progress_step.get_visible_child().get_label(), page.progress_percent.get_label()), ("Writing the system image", "42%"))
         self.assertAlmostEqual(page.progress_bar.get_fraction(), 0.42)
         page.show()                                                       # a reload in the middle must not bring the buttons back
         self.assertFalse(page.install_button.get_visible() or page.check_button.get_visible() and page.actions.get_visible())
         page.job_finished("")
         self.assertFalse(page.progress.get_visible())
-        self.assertTrue(page.actions.get_visible() and page.auto_group.get_visible() and page.local_group.get_visible())
+        self.assertTrue(page.actions.get_visible() and page.auto_group.get_visible() and page.advanced_button.get_visible())
         self.assertFalse(page.error.get_revealed())
 
     def test_a_failed_install_says_why_and_brings_the_page_back(self):
@@ -461,12 +523,15 @@ class Window(BootDaemon):
         self.assertIn("Architecture", [r.get_title() for r in self.rows(page.system)])
         self.assertNotIn("about", self.window.pages)
 
-    def test_application_sources_page_builds_and_lists_nothing_without_flatpak(self):
-        page = self.show("appsources")
-        self.pump(lambda: page.error.get_revealed() or self.rows(page.group_), 15)
+    def test_repos_page_holds_the_application_sources_and_the_base_packages(self):
+        page = self.show("repositories")
+        self.pump(lambda: page.error.get_revealed() or self.rows(page.apps.group_), 15)
+        self.assertFalse("appsources" in self.window.pages or "packages" in self.window.pages)
+        page.show_packages()
+        self.assertIsNotNone(page.packages)
 
     def test_turning_ssh_on_without_a_key_asks_for_one_instead_of_failing(self):
-        page = self.show("remote")
+        page = self.show("advanced")
         self.assertFalse(hasattr(page, "password_row"))              # sign-in is by key only in Deck
         page.status, page.keys = {"installed": True}, []
         asked, jobs = [], []
@@ -486,6 +551,8 @@ class Window(BootDaemon):
         task = panel.add("Installing the update")
         self.assertTrue(panel.get_visible())
         self.assertEqual(panel.title.get_label(), "Installing the update")
+        self.assertFalse(panel.revealer.get_reveal_child())       # the list stays closed until it is opened (Ctrl+T)
+        panel.toggle.set_active(True)
         self.assertTrue(panel.revealer.get_reveal_child())
         task.set_fraction(0.5)
         task.set_step("Writing the root image")
@@ -497,6 +564,26 @@ class Window(BootDaemon):
         self.assertEqual(panel.sub.get_label(), "Nothing running")
         self.assertFalse(panel.get_visible())
 
+    def test_a_very_long_error_does_not_stretch_the_sidebar(self):
+        """A failed job's message went into a label that wrapped without limit: a long one (or one long word, a path or a URL)
+        made the task panel, and with it the whole sidebar, as wide or as tall as the message. GTK is asked how wide and how
+        tall the panel wants to be, so the test needs no mapped window."""
+        panel = self.window.tasks
+        horizontal, vertical = Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL
+        panel.toggle.set_active(True)
+        messages = ("cannot download https://download.opensuse.org/" + "x" * 3000,
+                    " ".join(["the repository could not be refreshed"] * 200))
+        for message in messages:
+            panel.add("Refreshing repositories").finish(False, message)
+        sidebar = self.window.split.get_sidebar()
+        self.assertLessEqual(panel.measure(horizontal, -1)[0], 260)          # the least width the panel asks for
+        self.assertLessEqual(panel.measure(horizontal, -1)[1], 400)          # the width it would like
+        self.assertLessEqual(sidebar.measure(horizontal, -1)[0], 260)
+        self.assertLessEqual(panel.measure(vertical, 260)[1], 400)           # and its height at the sidebar's width
+        for task in panel.tasks:
+            self.assertLessEqual(len(task.step.get_label()), 400)
+        self.assertEqual({task.step.get_tooltip_text() for task in panel.tasks}, set(messages))        # the whole text is one hover away
+
     def test_a_real_job_shows_up_as_a_task(self):
         self.pump(lambda: self.window.pages["overview"].version_label.get_label() == "0.2.0")
         self.window.run_job(self.window.job_call("Boot", "SetSplash", "(s)", ("dark",), timeout=30_000), None, "Changing the boot splash")
@@ -506,39 +593,23 @@ class Window(BootDaemon):
     def test_the_sidebar_search_hides_pages_and_headings(self):
         self.window.search.set_text("ssh")
         self.pump(lambda: not self.window.rows["slots"].get_child_visible() or True, 1)
-        self.assertTrue(self.window._filter(self.window.rows["remote"]))
+        self.assertTrue(self.window._filter(self.window.rows["advanced"]))
         self.assertFalse(self.window._filter(self.window.rows["slots"]))
         self.window.search.set_text("")
-
-    def test_the_boot_splash_choice_is_read_back(self):
-        page = self.show("appearance")
-        self.pump(lambda: page.light.get_active() or page.dark.get_active())
-        self.assertTrue(page.light.get_active())
-
-    def test_the_unsigned_install_switch_shows_only_in_developer_mode(self):
-        page = self.show("updates")
-        self.pump(lambda: page.status.get_label())
-        self.assertFalse(page.developer_group.get_visible())
-        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", True))
-        page.reload()
-        self.pump(lambda: page.developer_group.get_visible())
-        self.call(CONFIG, "Set", "(sv)", "system.developer_mode", GLib.Variant("b", False))
-        page.reload()
-        self.pump(lambda: not page.developer_group.get_visible())
 
     def test_bundles_page_builds(self):
         page = self.show("bundles")
         self.pump(lambda: self.rows(page.bundles_group) and self.rows(page.extensions_group))
 
-    def test_advanced_lists_the_settings_by_group(self):
+    def test_advanced_has_remote_access_and_no_developer_settings(self):
         page = self.show("advanced")
-        self.pump(lambda: len(getattr(page, "_rows", {})) >= 6)
-        self.assertEqual(sorted(page.groups), ["Applications", "Devices", "System", "Updates"])
+        self.pump(lambda: page.ssh_row.get_subtitle() is not None, 10)
+        self.assertEqual(page.settings.groups, {})              # nothing is left over: each setting has a better place
 
-    def test_remote_and_repositories_and_activity_build(self):
-        for name in ("remote", "repositories", "activity", "appearance", "packages"):
+    def test_the_other_pages_build(self):
+        for name in ("repositories", "activity", "advanced", "developer", "encryption"):
             self.show(name)
-        self.pump(lambda: self.window.pages["remote"].ssh_row.get_subtitle() is not None, 10)
+        self.pump(lambda: self.window.pages["advanced"].ssh_row.get_subtitle() is not None, 10)
 
 
 if __name__ == "__main__":

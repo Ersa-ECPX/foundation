@@ -13,6 +13,8 @@ The session file holds the refresh token in the person's state directory, mode 0
 """
 
 import base64
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -197,11 +199,56 @@ def save_session(session, state_home=None):
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
         json.dump(session, handle)
     os.replace(temporary, path)
+    try:
+        os.unlink(_reason_path(session["issuer"], state_home))
+    except FileNotFoundError:
+        pass
     return path
 
 
+def _reason_path(issuer, state_home=None):
+    return session_path(issuer, state_home)[:-len(".json")] + ".reason"
+
+
+def signed_out_reason(issuer, state_home=None):
+    """Why the last session ended on its own (the provider refused it), or "" when it did not or the person signed in again."""
+    try:
+        with open(_reason_path(issuer, state_home), encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def _forget(issuer, why, state_home=None):
+    os.makedirs(os.path.dirname(session_path(issuer, state_home)), mode=0o700, exist_ok=True)
+    with open(_reason_path(issuer, state_home), "w", encoding="utf-8") as handle:
+        handle.write(why + "\n")
+    try:
+        os.unlink(session_path(issuer, state_home))
+    except FileNotFoundError:
+        pass
+
+
+@contextlib.contextmanager
+def _refreshing(issuer, state_home=None):
+    """One refresh at a time per person and provider, across threads and processes. The provider hands out a new refresh token
+    with each refresh and refuses the old one afterwards, so two refreshes at once (the Ersa ID page asks from two threads right
+    after a restart) would make the second look like a stolen token."""
+    path = session_path(issuer, state_home)[:-len(".json")] + ".lock"
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)             # closing releases the lock
+
+
 def access_token(provider, state_home=None, now=time.time, opener=urllib.request.urlopen):
-    """A usable access token for this person, refreshed when it is about to expire; None when nobody is signed in."""
+    """A usable access token for this person, refreshed when it is about to expire; None when nobody is signed in.
+
+    Raises IdentityError when the provider cannot be asked or fails; the session is kept then. Only a provider that says the grant
+    is gone (invalid_grant) ends it."""
     session = load_session(provider["issuer"], state_home)
     if not session or session.get("client_id") != provider["client_id"]:
         return None
@@ -209,18 +256,26 @@ def access_token(provider, state_home=None, now=time.time, opener=urllib.request
         return session["access_token"]
     if not session.get("refresh_token"):
         return None
-    answer = _request(session["token_endpoint"], {"grant_type": "refresh_token", "refresh_token": session["refresh_token"],
-                                                  "client_id": provider["client_id"]}, opener=opener)
-    if answer.get("error") or not answer.get("access_token"):
-        os.unlink(session_path(provider["issuer"], state_home))      # the grant is gone (revoked, expired): sign in again
-        return None
-    if load_session(provider["issuer"], state_home) is None:       # signed out while the provider was answering: sign-out wins
-        return None
-    session["access_token"] = answer["access_token"]
-    session["expires_at"] = now() + int(answer.get("expires_in") or 300)
-    session["refresh_token"] = answer.get("refresh_token") or session["refresh_token"]      # providers that rotate send a new one
-    save_session(session, state_home)
-    return session["access_token"]
+    with _refreshing(provider["issuer"], state_home):
+        session = load_session(provider["issuer"], state_home)      # another client may have refreshed while this one waited
+        if not session or session.get("client_id") != provider["client_id"]:
+            return None
+        if session["expires_at"] - 30 > now():
+            return session["access_token"]
+        answer = _request(session["token_endpoint"], {"grant_type": "refresh_token", "refresh_token": session["refresh_token"],
+                                                      "client_id": provider["client_id"]}, opener=opener)
+        if answer.get("error") == "invalid_grant":
+            _forget(provider["issuer"], "The account service no longer accepts this sign-in (it was revoked or has expired).", state_home)
+            return None
+        if answer.get("error") or not answer.get("access_token"):
+            raise IdentityError(f"the account service could not refresh the sign-in: {answer.get('error') or 'no access token'}")
+        if load_session(provider["issuer"], state_home) is None:       # signed out while the provider was answering: sign-out wins
+            return None
+        session["access_token"] = answer["access_token"]
+        session["expires_at"] = now() + int(answer.get("expires_in") or 300)
+        session["refresh_token"] = answer.get("refresh_token") or session["refresh_token"]      # providers that rotate send a new one
+        save_session(session, state_home)
+        return session["access_token"]
 
 
 def logout(provider, state_home=None, opener=urllib.request.urlopen):
@@ -254,7 +309,10 @@ def session_has_scope(session, scope):
 def refresh_profile(provider, state_home=None, now=time.time, opener=urllib.request.urlopen):
     """Fetch the person's current profile from the provider's userinfo endpoint and keep it in the session. Returns the claims,
     or None when nobody is signed in or the provider has no userinfo endpoint (the claims from sign-in stay)."""
-    token = access_token(provider, state_home, now=now, opener=opener)
+    try:
+        token = access_token(provider, state_home, now=now, opener=opener)
+    except IdentityError:
+        return None                                  # the provider cannot be reached or is failing: keep what the session holds
     session = load_session(provider["issuer"], state_home) if token else None
     endpoint = (session or {}).get("userinfo_endpoint")
     if not endpoint:

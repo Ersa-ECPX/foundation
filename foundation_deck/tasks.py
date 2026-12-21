@@ -5,7 +5,8 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+gi.require_version("Pango", "1.0")
+from gi.repository import Adw, GLib, Gtk, Pango  # noqa: E402
 
 from foundation.i18n import Domain
 
@@ -13,6 +14,8 @@ _ = Domain("ersa-deck")
 from . import icons  # noqa: E402
 
 MAX_FINISHED = 12
+MAX_SHOWN = 300                  # characters of a finished task's message shown in its row
+MAX_LINES = 4
 
 
 class Task:
@@ -57,9 +60,17 @@ class Task:
 
     def finish(self, ok, text):
         self.running, self.ok = False, ok
-        self.step.set_label(text)
+        text = text or ""
+        # The message may be a page long, or one long word (a path, a URL): it wraps at any character, shows a few lines and
+        # asks for no width, so it can never make the sidebar bigger. The whole text is one hover away.
+        self.step.set_label(text if len(text) <= MAX_SHOWN else text[:MAX_SHOWN].rstrip() + "\u2026")
+        self.step.set_tooltip_text(text if len(text) > 80 else None)
+        self.step.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.step.set_width_chars(1)
+        self.step.set_max_width_chars(1)
+        self.step.set_lines(MAX_LINES)
         self.step.set_wrap(True)
-        self.step.set_ellipsize(0)
+        self.step.set_ellipsize(Pango.EllipsizeMode.END)
         self._render()
         self.panel.finished(self)
 
@@ -92,7 +103,11 @@ class TaskPanel(Gtk.Box):
         inner.append(self.clear)
         self.revealer = Gtk.Revealer(child=inner, transition_type=Gtk.RevealerTransitionType.SLIDE_UP, reveal_child=False)
         self.append(self.revealer)
-        self.spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner()
+        # a spinner has no size of its own: without one it is drawn as a thin broken ring, so it is given the icon's
+        self.spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
+        self.spinner.set_size_request(16, 16)
+        self.spinner.set_halign(Gtk.Align.CENTER)
+        self.spinner.set_valign(Gtk.Align.CENTER)
         self.idle_icon = icons.image("view-list-symbolic")
         self.title = Gtk.Label(label=_("Tasks"), xalign=0, hexpand=True, ellipsize=3)
         self.sub = Gtk.Label(label=_("Nothing running"), xalign=0, css_classes=["dim-label", "caption"], ellipsize=3)
@@ -104,6 +119,9 @@ class TaskPanel(Gtk.Box):
         row = Gtk.Box(spacing=10)
         self.icon_slot = Gtk.Box()
         self.icon_slot.append(self.idle_icon)
+        self.icon_slot.set_size_request(20, 20)
+        self.icon_slot.set_halign(Gtk.Align.CENTER)
+        self.icon_slot.set_valign(Gtk.Align.CENTER)
         row.append(self.icon_slot)
         row.append(texts)
         row.append(self.chevron)
@@ -124,8 +142,7 @@ class TaskPanel(Gtk.Box):
         self.set_visible(True)
         self.tasks.insert(0, task)
         self.list.prepend(task.row)
-        self.toggle.set_active(True)          # show what has begun
-        self.changed()
+        self.changed()                        # the list stays closed until the person opens it; the summary line shows the step
         return task
 
     def running(self):

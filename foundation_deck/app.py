@@ -39,6 +39,12 @@ CSS = b"""
 .task-list row { background: transparent; border-bottom: 1px solid alpha(currentColor, 0.1); }
 .task-list row:last-child { border-bottom: none; }
 .task-progress trough, .task-progress progress { min-height: 4px; border-radius: 2px; }
+.update-progress { margin-top: 6px; margin-bottom: 6px; }
+.update-progress trough { min-height: 10px; border-radius: 5px; background-color: alpha(currentColor, 0.1); }
+.update-progress progress { min-height: 10px; border-radius: 5px; background-image: linear-gradient(90deg, @accent_bg_color, shade(@accent_bg_color, 1.25)); }
+.update-percent { font-size: 3em; font-weight: 800; font-feature-settings: "tnum"; letter-spacing: -1px; }
+.account-card { padding: 8px 10px; border-radius: 12px; margin: 4px 0 6px 0; }
+.account-name { font-weight: 700; font-size: 1.05em; }
 .sidebar-heading { font-size: 0.8em; font-weight: 700; opacity: 0.55; letter-spacing: 0.5px; margin: 14px 1px 2px 1px; }
 """
 
@@ -49,6 +55,8 @@ class DeckWindow(Adw.ApplicationWindow):
         self.set_size_request(340, 360)
         self.backend = backend
         self.current = "overview"
+        self.developer = False                 # developer mode: the Developer Options page is in the sidebar only while it is on
+        self._account, self.account_row = None, None
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_display(self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -85,6 +93,8 @@ class DeckWindow(Adw.ApplicationWindow):
         self.select("overview")
         self.rows["overview"].grab_focus()
         self.refresh_banners()
+        self.update_developer()
+        self.pages["ersaid"].load()            # the account card at the top of the sidebar needs the person's name and picture
 
     def _actions(self, app):
         for name, handler, accels in (("refresh", self.refresh, ["<Control>r", "F5"]), ("search", self.focus_search, ["<Control>f"]),
@@ -120,10 +130,13 @@ class DeckWindow(Adw.ApplicationWindow):
                 row = Gtk.ListBoxRow(css_classes=[])
                 row.page_name, row.title = name, title
                 row.update_property([Gtk.AccessibleProperty.LABEL], [title])
-                box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-                box.append(icons.image(icon))
-                box.append(Gtk.Label(label=title, xalign=0, ellipsize=3))
-                row.set_child(box)
+                if name == "ersaid":
+                    self._build_account_card(row)
+                else:
+                    box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+                    box.append(icons.image(icon))
+                    box.append(Gtk.Label(label=title, xalign=0, ellipsize=3))
+                    row.set_child(box)
                 self.sidebar.append(row)
                 self.rows[name] = row
                 members.append(row)
@@ -136,11 +149,67 @@ class DeckWindow(Adw.ApplicationWindow):
         page.set_child(view)
         return page
 
+    def _build_account_card(self, row):
+        """The person at the top of the sidebar, like a phone's settings: a picture and a name that opens the Ersa ID page."""
+        row.add_css_class("account-card")
+        self.account_row = row
+        self.account_avatar = Adw.Avatar(size=44, text="", show_initials=False)
+        self.account_name = Gtk.Label(label="Ersa ID", xalign=0, ellipsize=3, css_classes=["account-name"])
+        self.account_detail = Gtk.Label(label="", xalign=0, ellipsize=3, css_classes=["dim-label", "caption"])
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
+        text.append(self.account_name)
+        text.append(self.account_detail)
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        box.append(self.account_avatar)
+        box.append(text)
+        row.set_child(box)
+        if self._account is not None:
+            self.set_account(*self._account)
+        else:
+            self.set_account({"state": "out", "name": "", "email": "", "initials": ""}, None)
+
+    def set_account(self, view, texture):
+        """Show the account in the sidebar card (the Ersa ID page calls this whenever it learns who is signed in)."""
+        self._account = (view, texture)
+        if self.account_row is None:
+            return
+        state = view["state"]
+        if state == "in":
+            name, detail = view["name"], view["email"] or "Ersa ID"
+        elif state == "out":
+            name, detail = _("Sign in"), "Ersa ID"
+        elif state == "unset":
+            name, detail = "Ersa ID", _("Not set up")
+        else:
+            name, detail = "Ersa ID", _("Off")
+        self.account_row.title = name
+        self.account_row.update_property([Gtk.AccessibleProperty.LABEL], [f"{name}, {detail}"])
+        self.account_name.set_label(name)
+        self.account_detail.set_label(detail)
+        self.account_avatar.set_text(view.get("initials") or "")
+        self.account_avatar.set_show_initials(state == "in")
+        self.account_avatar.set_custom_image(texture if state == "in" else None)
+        if state != "in":
+            self.account_avatar.set_icon_name("avatar-default-symbolic")
+
+    def update_developer(self):
+        """Ask whether developer mode is on, and show or hide the Developer Options page to match."""
+        self.ask("Manager", "GetStatus", None, None, lambda status: self.set_developer(bool((status or {}).get("developer"))), lambda _e: None)
+
+    def set_developer(self, on):
+        self.developer = on
+        self.sidebar.invalidate_filter()
+        if not on and self.current in model.DEVELOPER_PAGES:
+            self.select("overview")
+
+    def _shown(self, row):
+        return self.developer or row.page_name not in model.DEVELOPER_PAGES
+
     def _filter(self, row):
         query = self.search.get_text()
         if hasattr(row, "members"):
-            return any(model.page_matches(m.page_name, m.title, query) for m in row.members)
-        return model.page_matches(row.page_name, row.title, query)
+            return any(self._shown(m) and model.page_matches(m.page_name, m.title, query) for m in row.members)
+        return self._shown(row) and model.page_matches(row.page_name, row.title, query)
 
     def focus_search(self):
         self.split.set_show_content(False)
@@ -159,13 +228,13 @@ class DeckWindow(Adw.ApplicationWindow):
         self.content_page.set_title(next(t for n, t, _i in model.PAGES if n == name))
         self.split.set_show_content(True)
         page = self.pages[name]
-        if not (name == "packages" and page.loaded):
-            page.reload()
-            page.loaded = True
+        page.reload()
+        page.loaded = True
 
     def refresh(self):
         self.pages[self.current].reload()
         self.refresh_banners()
+        self.update_developer()
 
     def refresh_banners(self):
         def pending(value):
