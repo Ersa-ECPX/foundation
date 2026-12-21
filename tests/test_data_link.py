@@ -207,7 +207,10 @@ class Units(unittest.TestCase):
     def test_the_device_service_runs_the_helper_before_the_mounts(self):
         unit = self.read("ecp-data-device.service")
         self.assertIn("ExecStart=/usr/libexec/ecp/data-link", unit)
-        self.assertIn("Before=sysroot-var.mount sysroot-home.mount", unit)
+        before = [line for line in unit.splitlines() if line.startswith("Before=")]
+        self.assertTrue(before)
+        for mount in ("sysroot.mount", "sysroot-var.mount", "sysroot-home.mount"):
+            self.assertIn(mount, " ".join(before))
 
     def test_no_label_is_used_on_the_kernel_command_line(self):
         # the kernel command line is a device's boot.cmdline in device.toml
@@ -226,14 +229,15 @@ class Units(unittest.TestCase):
 
     def test_a_volume_named_on_the_kernel_command_line_is_used_without_a_boot_loader_record(self):
         m = Machine()
+        m.disk("sda", [("sda1", "userdata", "11111111-2222-3333-4444-555555555555")])     # the script finds the volume's disk in /sys
         os.makedirs(m.path("dev/disk/by-partlabel"))
-        open(m.path("dev/disk/by-partlabel/userdata"), "w").close()
+        os.symlink(os.path.join("../..", "sda1"), m.path("dev/disk/by-partlabel/userdata"))
         m.cmdline = m.path("cmdline")
         with open(m.cmdline, "w") as f:
             f.write("ro quiet ecp.data=/dev/disk/by-partlabel/userdata root=/dev/mapper/root\n")
         result = m.run()          # no EFI variable exists in this machine
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(os.path.realpath(os.readlink(m.path("run/ecp/data"))), os.path.realpath(m.path("dev/disk/by-partlabel/userdata")))
+        self.assertEqual(os.path.realpath(os.readlink(m.path("run/ecp/data"))), os.path.realpath(m.path("dev/sda1")))
 
     def test_a_named_volume_outside_dev_is_refused(self):
         m = Machine()
