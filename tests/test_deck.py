@@ -206,6 +206,17 @@ class Text(unittest.TestCase):
         self.assertEqual(model.splash_text({"uefi": True}), "")
         self.assertIn("not available", model.error_text("Failed", "internal error: FileNotFoundError"))
 
+    def test_a_window_never_shows_a_web_address(self):
+        url = "https://updates.ersa.dev/api/ota/stable/latest/x86_64"
+        self.assertEqual(model.error_text("Unavailable", f"cannot reach the update source {url}: HTTP 404 Not Found"),
+                         "cannot reach the update source: HTTP 404 Not Found")
+        self.assertEqual(model.error_text("Unavailable", f"the update source has no release for this ring and architecture yet ({url})"),
+                         "the update source has no release for this ring and architecture yet")
+        self.assertEqual(model.error_text("Failed", f"first {url} and then http://127.0.0.1:8000/a.tar.zst."), "first and then.")
+        self.assertEqual(model.error_text("Failed", ""), "That did not work.")
+        self.assertEqual(model.error_text("Failed", url), "That did not work.")
+        self.assertEqual(model.error_text("Failed", "no address here"), "no address here")
+
     def test_ssh_needs_a_way_in(self):
         self.assertTrue(model.ssh_needs_a_way_in(False, False))
         self.assertFalse(model.ssh_needs_a_way_in(True, False))

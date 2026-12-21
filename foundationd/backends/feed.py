@@ -99,7 +99,10 @@ def _etag_of(url, limit=MAX_FEED, timeout=30, etag=None):
     except urllib.error.HTTPError as error:
         if error.code == 304 and etag:
             return None, etag
-        raise Unavailable(f"cannot reach the update source {url}: {error.reason}") from error
+        if error.code == 404 and b"no_release" in error.read(512):
+            # the source answered: it has nothing published for this ring and architecture yet (not an outage, not a wrong address)
+            raise Unavailable(f"the update source has no release for this ring and architecture yet ({url})") from error
+        raise Unavailable(f"cannot reach the update source {url}: HTTP {error.code} {error.reason}") from error
     except (urllib.error.URLError, OSError, ValueError) as error:
         raise Unavailable(f"cannot reach the update source {url}: {getattr(error, 'reason', error)}") from error
     if len(data) > limit:

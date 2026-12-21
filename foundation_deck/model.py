@@ -71,6 +71,14 @@ def classify_source(path):
     return "file", None
 
 
+ADDRESS = re.compile(r"\s*\(?https?://[^\s)]*[^\s).,:;]\)?")
+
+
+def without_addresses(message):
+    """The message with web addresses taken out (the command line and the journal keep them; a window does not show them)."""
+    return re.sub(r"\s+([:.,])", r"\1", ADDRESS.sub("", message)).strip()
+
+
 def error_text(name, message):
     """What to tell the person when a call failed."""
     if name == "NotAuthorized":
@@ -79,7 +87,7 @@ def error_text(name, message):
         return _("Another change is in progress. Try again when it has finished.")
     if "FileNotFoundError" in (message or ""):
         return _("This is not available on this system.")
-    return message or _("That did not work.")
+    return without_addresses(message or "") or _("That did not work.")
 
 
 def size_text(size):

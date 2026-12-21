@@ -126,7 +126,7 @@ class Conditional(unittest.TestCase):
                     self.send_response(304)
                     self.end_headers()
                     return
-                self.send_response(200)
+                self.send_response(state.get("status", 200))
                 if state["etag"]:
                     self.send_header("ETag", state["etag"])
                 self.send_header("Content-Length", str(len(state["body"])))
@@ -178,6 +178,18 @@ class Conditional(unittest.TestCase):
                 handle.write("{broken")
         self.assertEqual(fetch(self.url), '{"version": "1"}')
         self.assertEqual(self.state["seen"][-1][1], None)
+
+    def test_a_ring_with_no_release_is_said_to_have_none(self):
+        self.state["status"] = 404
+        self.state["body"] = b'{"error":"no_release"}'
+        with self.assertRaisesRegex(Unavailable, "no release for this ring"):
+            feed.fetch_text(self.url)
+
+    def test_any_other_404_names_the_address_and_the_code(self):
+        self.state["status"] = 404
+        self.state["body"] = b"<html>Not Found</html>"
+        with self.assertRaisesRegex(Unavailable, "cannot reach the update source .* HTTP 404"):
+            feed.fetch_text(self.url)
 
     def test_an_unreachable_source_is_unavailable(self):
         self.server.shutdown()
