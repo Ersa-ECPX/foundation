@@ -456,7 +456,7 @@ needs the tag `v<Version>` here before the RPMs can be built. The spec's `%check
 The image repository (`ecp-mkosi`) installs the RPMs from `mkosi.packages/`.
 
 Some tests read files from other repositories: the boot-assessment units under `software/boot/uefi/mkosi.extra`, the kernel command
-lines in `devices/*/device.toml`, `scripts/build-wiki`, `scripts/make-update-archive` and `docs/` (all in `ecp-mkosi`, which is the parent
+lines in `devices/*/device.toml`, `tools/keys/security-dir`, `tools/release/make-update-archive` and `docs/` (all in `ecp-mkosi`, which is the parent
 directory when this repository is checked out as `ecp-mkosi/foundation/`), and the boot splash sources (in `packages`). They are skipped
 when those files are not there. `ecp-mkosi` also tests that `tests/disk.json` equals what the generic PC's `device.toml` renders, so a
 change to the disk sizes is caught there.

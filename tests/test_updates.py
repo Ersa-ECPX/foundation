@@ -488,13 +488,13 @@ class OverTheAir(Base):
 
 @unittest.skipUnless(os.uname().machine == "x86_64" and shutil.which("zstd"), "needs x86_64 and zstd")
 class ArchiveScript(Base):
-    """scripts/make-update-archive makes an archive from the verity build outputs, and the installer takes it."""
+    """tools/release/make-update-archive makes an archive from the verity build outputs, and the installer takes it."""
 
     def test_the_archive_script_output_installs_into_a_verity_slot(self):
         import subprocess
-        script = os.path.join(HERE, "..", "..", "scripts", "make-update-archive")
+        script = os.path.join(HERE, "..", "..", "tools", "release", "make-update-archive")
         if not os.path.exists(script):
-            self.skipTest("scripts/ is not part of this checkout")
+            self.skipTest("tools/ is not part of this checkout")
         work = os.path.join(self.system.tmp, "mk")
         os.makedirs(os.path.join(work, "src"))
         for name, data in (("root-x86-64", self.root), ("root-x86-64-verity", self.tree)):
@@ -515,9 +515,9 @@ class ArchiveScript(Base):
 
     def test_the_hash_tree_and_root_hash_are_required(self):
         import subprocess
-        script = os.path.join(HERE, "..", "..", "scripts", "make-update-archive")
+        script = os.path.join(HERE, "..", "..", "tools", "release", "make-update-archive")
         if not os.path.exists(script):
-            self.skipTest("scripts/ is not part of this checkout")
+            self.skipTest("tools/ is not part of this checkout")
         work = os.path.join(self.system.tmp, "mk2")
         os.makedirs(os.path.join(work, "src"))
         raw = os.path.join(work, "r")
@@ -543,9 +543,9 @@ class ArchiveScript(Base):
             handle.write(NEW_HASH + "\n")
         with open(os.path.join(work, "src/ecp_0.3.0.efi"), "wb") as handle:
             handle.write(self.uki())
-        script = os.path.join(HERE, "..", "..", "scripts", "make-update-archive")
+        script = os.path.join(HERE, "..", "..", "tools", "release", "make-update-archive")
         if not os.path.exists(script):
-            self.skipTest("scripts/ is not part of this checkout")
+            self.skipTest("tools/ is not part of this checkout")
         subprocess.run([sys.executable, script, "0.3.0", "--device", "pc-x86-64", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out"), *extra],
                        check=True, capture_output=True, env={**os.environ, **(env or {})})
         return os.path.join(work, "out", "ecp_0.3.0-pc-x86-64.tar.zst")
@@ -558,11 +558,11 @@ class ArchiveScript(Base):
 
     @unittest.skipUnless(GPG, "needs gpg")
     def test_the_key_script_and_the_archive_script_work_together(self):
-        """scripts/make-image-signing-key makes a key, its public half is what the system trusts, and an update signed
+        """tools/keys/make-image-signing-key makes a key, its public half is what the system trusts, and an update signed
         with it (passphrase from a file, as in CI) installs."""
-        script = os.path.join(HERE, "..", "..", "scripts", "make-image-signing-key")
+        script = os.path.join(HERE, "..", "..", "tools", "keys", "make-image-signing-key")
         if not os.path.exists(script):
-            self.skipTest("scripts/ is not part of this checkout")
+            self.skipTest("tools/ is not part of this checkout")
         made = os.path.join(self.system.tmp, "imagekey")
         subprocess.run(["bash", script, made], check=True, capture_output=True)
         public = [n for n in os.listdir(made) if n.startswith("ersa-image-") and n.endswith(".asc")]

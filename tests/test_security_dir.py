@@ -1,4 +1,4 @@
-"""scripts/security-dir: test keys by default, your own when named or present."""
+"""tools/keys/security-dir: test keys by default, your own when named or present."""
 
 import os
 import subprocess
@@ -8,7 +8,7 @@ import unittest
 import support  # noqa: F401
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SCRIPT = os.path.join(ROOT, "scripts", "security-dir")
+SCRIPT = os.path.join(ROOT, "tools", "keys", "security-dir")
 
 
 @unittest.skipUnless(os.path.isfile(SCRIPT), "needs the ecp-mkosi repository")
