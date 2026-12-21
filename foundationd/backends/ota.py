@@ -55,13 +55,19 @@ def available(paths):
     return record
 
 
-def check(paths, base, arch, now=time.time, fetch=feed.fetch_text):
+def _fetcher(paths, fetch):
+    """The fetch to use: the caller's (tests), else one that asks the source only whether the feed changed (ETag)."""
+    return fetch or feed.cached_fetch(os.path.join(paths["state"], "feed-cache"))
+
+
+def check(paths, base, arch, ring, now=time.time, fetch=None):
     """Ask the update source and record the answer. Returns what `available` returns."""
     recent = _read(paths)
-    if recent and now() - float(recent.get("checked", 0)) < CACHE_SECONDS and recent.get("source") == base:
+    source = feed.feed_url(base, arch, ring)            # a different source or ring is a different question
+    if recent and now() - float(recent.get("checked", 0)) < CACHE_SECONDS and recent.get("source") == source:
         return available(paths)
-    found = feed.read_feed(base, arch, fetch)
-    _write(paths, {"version": found["version"], "size": found["size"], "checked": int(now()), "source": base})
+    found = feed.read_feed(base, arch, ring, _fetcher(paths, fetch))
+    _write(paths, {"version": found["version"], "size": found["size"], "checked": int(now()), "source": source})
     return available(paths)
 
 
@@ -78,11 +84,11 @@ class _Scaled:
         return getattr(self._ctx, name)
 
 
-def install_latest(paths, base, arch, ctx, runner=None, fetch=feed.fetch_text, opener=open, mount=None, unsigned=False):
+def install_latest(paths, base, arch, ring, ctx, runner=None, fetch=None, opener=open, mount=None, unsigned=False):
     """Download the newest update from the source and install it into the standby slot. The signature is checked unless `unsigned`
     (developer mode only; the daemon refuses it otherwise). The feed's checksum of the archive is checked either way."""
     ctx.step("check", "Looking for the update")
-    found = feed.read_feed(base, arch, fetch)
+    found = feed.read_feed(base, arch, ring, _fetcher(paths, fetch))
     current = running_version(paths)
     if not feed.is_newer(found["version"], current):
         raise InvalidArgument(f"this system is already up to date (version {current})")

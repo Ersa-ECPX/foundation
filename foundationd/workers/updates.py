@@ -18,7 +18,7 @@ def pending(ctx):
 
 @worker("updates.check")
 def check(ctx):
-    return ota.check(ctx.paths, ctx.arg("url"), ctx.arg("arch"))
+    return ota.check(ctx.paths, ctx.arg("url"), ctx.arg("arch"), ctx.arg("ring"))
 
 
 @worker("updates.available")
@@ -28,4 +28,4 @@ def available(ctx):
 
 @worker("updates.install_latest")
 def install_latest(ctx):
-    return ota.install_latest(ctx.paths, ctx.arg("url"), ctx.arg("arch"), ctx, unsigned=ctx.arg("unsigned", bool, False))
+    return ota.install_latest(ctx.paths, ctx.arg("url"), ctx.arg("arch"), ctx.arg("ring"), ctx, unsigned=ctx.arg("unsigned", bool, False))

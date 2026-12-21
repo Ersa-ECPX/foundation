@@ -50,8 +50,8 @@ class AutoUpdate(BootDaemon):
         """An update archive (unsigned: no signing key is installed on this fake system) and the feed that names it."""
         path = support.write_payload(self.www, version)
         name = os.path.basename(path)
-        with open(os.path.join(self.www, f"latest-{os.uname().machine}.json"), "w") as handle:
-            json.dump({"version": version, "file": "usr/share/ersa/payload/" + name, "size": os.path.getsize(path)}, handle)
+        with support.open_feed(self.www) as handle:
+            json.dump({"version": version, "file": "/usr/share/ersa/payload/" + name, "size": os.path.getsize(path)}, handle)
 
     def run_service(self):
         env = dict(os.environ, DBUS_SESSION_BUS_ADDRESS=self.address)

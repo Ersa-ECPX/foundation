@@ -40,14 +40,20 @@ class Policy(unittest.TestCase):
 
 class Parsing(unittest.TestCase):
     def test_a_feed(self):
-        text = '{"version": "0.1.1", "file": "ecp_0.1.1-x86_64.tar.zst", "size": 1610612736, "sha256": "' + "ab" * 32 + '"}'
-        self.assertEqual(feed.parse_feed(text, "http://10.0.2.2:8000/", "x86_64"),
+        text = '{"version": "0.1.1", "file": "/ecp_0.1.1-x86_64.tar.zst", "size": 1610612736, "sha256": "' + "ab" * 32 + '"}'
+        self.assertEqual(feed.parse_feed(text, "http://10.0.2.2:8000/", "x86_64", "stable"),
                          {"version": "0.1.1", "url": "http://10.0.2.2:8000/ecp_0.1.1-x86_64.tar.zst", "size": 1610612736, "sha256": "ab" * 32})
-        self.assertEqual(feed.feed_url("https://u.example/ecp/", "aarch64"), "https://u.example/ecp/latest-aarch64.json")
+        self.assertEqual(feed.feed_url("https://u.example/ecp/", "aarch64", "testing"), "https://u.example/ecp/testing/latest/aarch64")
+
+    def test_a_relative_file_name_is_relative_to_the_ring_feed(self):
+        text = '{"version": "1", "file": "a.tar.zst"}'
+        self.assertEqual(feed.parse_feed(text, "https://u.example/api/ota", "x86_64", "testing")["url"], "https://u.example/api/ota/testing/latest/a.tar.zst")
+        text = '{"version": "1", "file": "/api/ota/testing/a.tar.zst?e=1&t=x"}'
+        self.assertEqual(feed.parse_feed(text, "https://u.example/api/ota", "x86_64", "testing")["url"], "https://u.example/api/ota/testing/a.tar.zst?e=1&t=x")
 
     def test_an_absolute_file_address_is_used_as_it_is(self):
         text = '{"version": "1", "file": "https://github.com/x/y/releases/download/v1/a.tar.zst"}'
-        self.assertEqual(feed.parse_feed(text, "https://u.example/ecp", "x86_64")["url"], "https://github.com/x/y/releases/download/v1/a.tar.zst")
+        self.assertEqual(feed.parse_feed(text, "https://u.example/ecp", "x86_64", "stable")["url"], "https://github.com/x/y/releases/download/v1/a.tar.zst")
 
     def test_a_bad_feed_is_refused(self):
         base = "https://u.example/ecp"
@@ -56,16 +62,16 @@ class Parsing(unittest.TestCase):
                           ('{"version": "1", "file": "http://evil.example/a"}', "not allowed"),
                           ('{"version": "1", "file": "a", "sha256": "xyz"}', "checksum")):
             with self.assertRaisesRegex(Failed, why):
-                feed.parse_feed(text, base, "x86_64")
+                feed.parse_feed(text, base, "x86_64", "stable")
 
     def test_no_source_is_a_clear_error_and_nothing_is_fetched(self):
         def never(url):
             raise AssertionError("must not fetch")
         for base in ("", "https://updates.ersa.invalid/ecp"):
             with self.assertRaisesRegex(Unavailable, "no update source"):
-                feed.read_feed(base, "x86_64", never)
+                feed.read_feed(base, "x86_64", "stable", never)
         with self.assertRaisesRegex(Unavailable, "https"):
-            feed.read_feed("http://updates.example.org", "x86_64", never)
+            feed.read_feed("http://updates.example.org", "x86_64", "stable", never)
 
 
 class Downloading(unittest.TestCase):
@@ -102,6 +108,82 @@ class Downloading(unittest.TestCase):
         with self.assertRaisesRegex(Failed, "larger"):
             feed.download(self.url, self.out, limit=1000)
         self.assertEqual(os.listdir(self.out), [])
+
+
+class Conditional(unittest.TestCase):
+    """The feed is fetched with a named User-Agent and, once seen, only asked whether it changed (ETag / 304)."""
+
+    def setUp(self):
+        self.cache = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.cache, True)
+        self.state = {"body": b'{"version": "1"}', "etag": '"v1"', "seen": []}
+        state = self.state
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                state["seen"].append((self.headers.get("User-Agent"), self.headers.get("If-None-Match")))
+                if state["etag"] and self.headers.get("If-None-Match") == state["etag"]:
+                    self.send_response(304)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                if state["etag"]:
+                    self.send_header("ETag", state["etag"])
+                self.send_header("Content-Length", str(len(state["body"])))
+                self.end_headers()
+                self.wfile.write(state["body"])
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/stable/latest/x86_64"
+
+    def test_the_client_names_itself(self):
+        feed.fetch_text(self.url)
+        agent = self.state["seen"][0][0]
+        self.assertTrue(agent.startswith("foundation-update/"), agent)
+        self.assertNotIn("Python", agent)
+
+    def test_an_unchanged_feed_is_answered_from_the_saved_copy(self):
+        fetch = feed.cached_fetch(self.cache)
+        self.assertEqual(fetch(self.url), '{"version": "1"}')
+        self.assertEqual(fetch(self.url), '{"version": "1"}')
+        self.assertEqual([seen[1] for seen in self.state["seen"]], [None, '"v1"'])
+
+    def test_a_changed_feed_replaces_the_saved_copy(self):
+        fetch = feed.cached_fetch(self.cache)
+        fetch(self.url)
+        self.state.update(body=b'{"version": "2"}', etag='"v2"')
+        self.assertEqual(fetch(self.url), '{"version": "2"}')
+        self.assertEqual(fetch(self.url), '{"version": "2"}')
+        self.assertEqual([seen[1] for seen in self.state["seen"]], [None, '"v1"', '"v2"'])
+
+    def test_a_source_without_etags_is_fetched_every_time(self):
+        self.state["etag"] = None
+        fetch = feed.cached_fetch(self.cache)
+        fetch(self.url)
+        fetch(self.url)
+        self.assertEqual([seen[1] for seen in self.state["seen"]], [None, None])
+        self.assertEqual(os.listdir(self.cache), [])
+
+    def test_a_damaged_saved_copy_is_ignored(self):
+        fetch = feed.cached_fetch(self.cache)
+        fetch(self.url)
+        for name in os.listdir(self.cache):
+            with open(os.path.join(self.cache, name), "w") as handle:
+                handle.write("{broken")
+        self.assertEqual(fetch(self.url), '{"version": "1"}')
+        self.assertEqual(self.state["seen"][-1][1], None)
+
+    def test_an_unreachable_source_is_unavailable(self):
+        self.server.shutdown()
+        self.server.server_close()
+        with self.assertRaises(Unavailable):
+            feed.cached_fetch(self.cache)(self.url)
 
 
 if __name__ == "__main__":

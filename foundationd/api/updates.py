@@ -72,7 +72,7 @@ def register(service):
         return service.query(call, "updates.pending", {}, reply_dict)
 
     def feed_args():
-        return {"url": service.config.get("ota.url"), "arch": os.uname().machine}
+        return {"url": service.config.get("ota.url"), "arch": os.uname().machine, "ring": service.config.get("ota.ring")}
 
     def check(call):
         """Ask the update source (ota.url) whether a newer update exists. Reads only; no authorization."""

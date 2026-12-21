@@ -242,6 +242,13 @@ def tool_available(name):
     return shutil.which(name) is not None
 
 
+def open_feed(www, ring="stable", arch=None):
+    """The file a web server in `www` answers the update feed from: <www>/<ring>/latest/<arch>."""
+    directory = os.path.join(www, ring, "latest")
+    os.makedirs(directory, exist_ok=True)
+    return open(os.path.join(directory, arch or os.uname().machine), "w")
+
+
 def write_payload(root, version="0.2.0", roothash="12" * 32):
     """Put an update archive where an installer medium carries the operating system to install (usr/share/ersa/payload)."""
     import hashlib

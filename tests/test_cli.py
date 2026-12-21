@@ -97,29 +97,29 @@ class Scripted(Cli, JobCase):
         self.assertEqual(self.props(path)["State"], "cancelled")
 
     def test_settings_round_trip(self):
-        self.assertEqual(self.cli("config", "get", "ota.channel")[1].strip(), "stable")
-        self.assertEqual(self.cli("config", "set", "ota.channel", "testing")[0], 0)
-        self.assertEqual(self.cli("config", "get", "ota.channel")[1].strip(), "testing")
+        self.assertEqual(self.cli("config", "get", "ota.ring")[1].strip(), "stable")
+        self.assertEqual(self.cli("config", "set", "ota.ring", "testing")[0], 0)
+        self.assertEqual(self.cli("config", "get", "ota.ring")[1].strip(), "testing")
         self.assertEqual(self.cli("config", "set", "ota.auto_update", "yes")[0], 0)
         self.assertEqual(self.cli("config", "get", "ota.auto_update")[1].strip(), "true")
         listing = self.cli("config", "list")[1]
-        self.assertIn("ota.channel", listing)
-        self.assertEqual(self.cli("config", "reset", "ota.channel")[0], 0)
-        self.assertEqual(self.cli("config", "get", "ota.channel")[1].strip(), "stable")
+        self.assertIn("ota.ring", listing)
+        self.assertEqual(self.cli("config", "reset", "ota.ring")[0], 0)
+        self.assertEqual(self.cli("config", "get", "ota.ring")[1].strip(), "stable")
 
     def test_setting_mistakes_are_explained(self):
         code, _out, err = self.cli("config", "set", "ota.auto_check", "maybe")
         self.assertEqual((code, "true or false" in err), (2, True))
-        code, _out, err = self.cli("config", "set", "ota.channel", "nightly")
+        code, _out, err = self.cli("config", "set", "ota.ring", "Not A Ring")
         self.assertEqual(code, 1)
-        self.assertIn("must be one of", err)
+        self.assertIn("not a valid value", err)
         code, _out, err = self.cli("config", "get", "no.such.key")
         self.assertEqual(code, 1)
         self.assertIn("unknown key", err)
 
     def test_describe(self):
-        out = self.cli("config", "describe", "ota.channel")[1]
-        self.assertIn("stable, testing", out)
+        out = self.cli("config", "describe", "ota.ring")[1]
+        self.assertIn("ring", out)
 
     def test_a_closed_pipe_ends_quietly_with_success(self):
         env = dict(os.environ, DBUS_SESSION_BUS_ADDRESS=self.address, PYTHONPATH=os.path.join(HERE, ".."), NO_COLOR="1")
@@ -358,9 +358,9 @@ class UpdateCheck(Cli, BootDaemon):
         self.addCleanup(self.server.shutdown)
         self.assertEqual(self.cli("config", "set", "ota.url", f"http://127.0.0.1:{self.server.server_address[1]}")[0], 0)
 
-    def feed(self, version, size=1610612736):
-        with open(os.path.join(self.www, f"latest-{os.uname().machine}.json"), "w") as handle:
-            json.dump({"version": version, "file": f"ecp_{version}.tar.zst", "size": size}, handle)
+    def feed(self, version, size=1610612736, ring="stable"):
+        with support.open_feed(self.www, ring) as handle:
+            json.dump({"version": version, "file": f"/ecp_{version}.tar.zst", "size": size}, handle)
 
     def test_a_newer_update_is_reported(self):
         self.feed("0.3.0")
@@ -369,6 +369,16 @@ class UpdateCheck(Cli, BootDaemon):
         self.assertIn("version 0.3.0 is available", out)
         self.assertIn("1.5", out)                       # its size
         self.assertIn("foundation update check --install", out)
+
+    def test_the_ring_setting_selects_the_feed(self):
+        self.feed("0.3.0")
+        self.feed("0.4.0", ring="testing")
+        self.assertIn("version 0.3.0 is available", self.cli("update", "check")[1])
+        self.assertEqual(self.cli("config", "set", "ota.ring", "testing")[0], 0)
+        self.assertIn("version 0.4.0 is available", self.cli("update", "check")[1])
+        self.assertEqual(self.cli("config", "set", "ota.ring", "nightly")[0], 0)      # a ring nobody has published to
+        code, _out, err = self.cli("update", "check")
+        self.assertNotEqual(code, 0)
 
     def test_no_newer_update(self):
         self.feed("0.2.0")

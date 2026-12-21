@@ -399,8 +399,8 @@ class OverTheAir(Base):
         served = os.path.join(self.www, name)
         with open(served, "rb") as handle:
             digest = hashlib.sha256(handle.read()).hexdigest()
-        with open(os.path.join(self.www, f"latest-{os.uname().machine}.json"), "w") as handle:
-            json.dump({"version": version, "file": name, "size": os.path.getsize(served), "sha256": sha256 or digest}, handle)
+        with support.open_feed(self.www) as handle:
+            json.dump({"version": version, "file": "/" + name, "size": os.path.getsize(served), "sha256": sha256 or digest}, handle)
         return name
 
     def counting_fetch(self, url):
@@ -409,19 +409,19 @@ class OverTheAir(Base):
         return feed.fetch_text(url)
 
     def install_latest(self, **kw):
-        return ota.install_latest(self.paths, self.base, os.uname().machine, self.ctx, opener=self.system.opener(),
+        return ota.install_latest(self.paths, self.base, os.uname().machine, "stable", self.ctx, opener=self.system.opener(),
                                   mount=self.fake_mount, **kw)
 
     def test_a_newer_update_is_found_and_recorded(self):
         self.publish("0.3.0")
-        found = ota.check(self.paths, self.base, os.uname().machine)
+        found = ota.check(self.paths, self.base, os.uname().machine, "stable")
         self.assertEqual((found["available"], found["version"], found["current"]), (True, "0.3.0", "0.2.0"))
         self.assertGreater(found["size"], 0)
         self.assertEqual(oct(os.stat(ota.check_path(self.paths)).st_mode & 0o777), "0o644", "a user session reads it")
 
     def test_an_update_that_is_already_installed_is_no_longer_available(self):
         self.publish("0.3.0")
-        ota.check(self.paths, self.base, os.uname().machine)
+        ota.check(self.paths, self.base, os.uname().machine, "stable")
         with open(self.paths["os_release"], "w") as handle:
             handle.write("IMAGE_ID=ecp\nIMAGE_VERSION=0.3.0\n")
         self.assertFalse(ota.available(self.paths)["available"])
@@ -431,27 +431,27 @@ class OverTheAir(Base):
             self.publish(version)
             if os.path.exists(ota.check_path(self.paths)):
                 os.unlink(ota.check_path(self.paths))                  # not the cached answer of the last round
-            self.assertFalse(ota.check(self.paths, self.base, os.uname().machine)["available"], version)
+            self.assertFalse(ota.check(self.paths, self.base, os.uname().machine, "stable")["available"], version)
 
     def test_a_second_check_soon_after_the_first_does_not_ask_the_source_again(self):
         self.publish("0.3.0")
         clock = [1000.0]
-        ota.check(self.paths, self.base, os.uname().machine, now=lambda: clock[0], fetch=self.counting_fetch)
+        ota.check(self.paths, self.base, os.uname().machine, "stable", now=lambda: clock[0], fetch=self.counting_fetch)
         clock[0] += 5
-        ota.check(self.paths, self.base, os.uname().machine, now=lambda: clock[0], fetch=self.counting_fetch)
+        ota.check(self.paths, self.base, os.uname().machine, "stable", now=lambda: clock[0], fetch=self.counting_fetch)
         self.assertEqual(self.fetched, 1)
         clock[0] += 60
-        ota.check(self.paths, self.base, os.uname().machine, now=lambda: clock[0], fetch=self.counting_fetch)
+        ota.check(self.paths, self.base, os.uname().machine, "stable", now=lambda: clock[0], fetch=self.counting_fetch)
         self.assertEqual(self.fetched, 2)
 
     def test_no_source_set_up_is_a_clear_error(self):
         for base in ("", "https://updates.ersa.invalid/ecp"):
             with self.assertRaisesRegex(Unavailable, "no update source"):
-                ota.check(self.paths, base, os.uname().machine)
+                ota.check(self.paths, base, os.uname().machine, "stable")
 
     def test_an_unreachable_source_is_unavailable_not_a_crash(self):
         with self.assertRaises(Unavailable):
-            ota.check(self.paths, "http://127.0.0.1:1", os.uname().machine)
+            ota.check(self.paths, "http://127.0.0.1:1", os.uname().machine, "stable")
 
     def test_install_latest_downloads_verifies_and_installs_into_the_standby_slot(self):
         name = self.publish("0.3.0")
@@ -506,7 +506,7 @@ class ArchiveScript(Base):
             handle.write(NEW_HASH + "\n")
         with open(os.path.join(work, "src/ecp_0.3.0.efi"), "wb") as handle:
             handle.write(self.uki())
-        subprocess.run([sys.executable, script, "0.3.0", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out")],
+        subprocess.run([sys.executable, script, "0.3.0", "--device", "pc-x86-64", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out")],
                        check=True, capture_output=True)
         archive = os.path.join(work, "out", "ecp_0.3.0-pc-x86-64.tar.zst")
         result = self.install(archive)
@@ -526,7 +526,7 @@ class ArchiveScript(Base):
         subprocess.run(["zstd", "-q", raw, "-o", os.path.join(work, "src/ecp_0.3.0.root-x86-64.raw.zst")], check=True)
         with open(os.path.join(work, "src/ecp_0.3.0.efi"), "wb") as handle:
             handle.write(self.uki())
-        done = subprocess.run([sys.executable, script, "0.3.0", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out")],
+        done = subprocess.run([sys.executable, script, "0.3.0", "--device", "pc-x86-64", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out")],
                               capture_output=True, text=True)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("dm-verity", done.stderr)
@@ -546,7 +546,7 @@ class ArchiveScript(Base):
         script = os.path.join(HERE, "..", "..", "scripts", "make-update-archive")
         if not os.path.exists(script):
             self.skipTest("scripts/ is not part of this checkout")
-        subprocess.run([sys.executable, script, "0.3.0", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out"), *extra],
+        subprocess.run([sys.executable, script, "0.3.0", "--device", "pc-x86-64", "--source", os.path.join(work, "src"), "--output", os.path.join(work, "out"), *extra],
                        check=True, capture_output=True, env={**os.environ, **(env or {})})
         return os.path.join(work, "out", "ecp_0.3.0-pc-x86-64.tar.zst")
 
