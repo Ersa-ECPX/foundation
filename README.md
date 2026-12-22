@@ -493,6 +493,7 @@ Full detail, with field lists, is in `data/dbus/org.ersa.Foundation1.xml` (the c
 | `Extensions` | `List` | `Merge`, `Unmerge`, `Refresh` | `extensions` | `extensions` |
 | `Repos` | `InspectKey`, `List`, `Search`, `Info` | `Add`, `Remove`, `SetEnabled`, `Refresh` | `repos` | `repos` |
 | `Remote` | `GetStatus`, `ListKeys` | `SetSsh`, `AddKey`, `RemoveKey` | `remote` | `remote` |
+| `Features` | `List`, `Get` | | `features` | |
 | `Devices` | `Status`, `Report`, `CheckinIfDue`, `CheckinOnline` | `PrepareLink`, `SignLink`, `CompleteLink`, `Unlink`, `CheckinNow` | `devices` | |
 
 Errors are `org.ersa.Foundation1.Error.*`: `NotAuthorized`, `InvalidArgument`, `UnknownKey`, `ReadOnly`, `Busy`, `NotFound`,

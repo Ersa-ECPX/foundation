@@ -1,8 +1,8 @@
-"""system.info and system.base_packages (queries)."""
+"""system.info, system.base_packages, system.encryption, system.features and system.feature (queries)."""
 
 import platform
 
-from ..backends import encryption, osinfo
+from ..backends import encryption, features, osinfo
 from ..backends.runner import check
 from ..workerlib import worker
 
@@ -35,3 +35,13 @@ def base_packages(ctx):
 @worker("system.encryption")
 def encryption_status(ctx):
     return encryption.status(ctx.paths)
+
+
+@worker("system.features")
+def feature_list(ctx):
+    return features.describe_all(ctx.paths)
+
+
+@worker("system.feature")
+def feature_get(ctx):
+    return features.describe(ctx.args["name"], ctx.paths)

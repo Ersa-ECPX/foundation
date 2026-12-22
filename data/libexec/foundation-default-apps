@@ -2,7 +2,14 @@
 """Install the applications a computer should start with, once it is online (apps.default_apps; the app store, Bazaar, by default).
 
 Run as root by foundation-default-apps.service at every start. It is a client of foundationd like any other: Apps.SetupRemote adds the
-Flathub source, Apps.Install installs each application system-wide. An application is offered once: its id is then recorded in
+Flathub source, Apps.Install installs each application system-wide. An entry `remote:id` is installed from the application source of that
+name instead (Apps.InstallFrom): the source is added first, by Apps.AddRemote, from its definition in /usr/lib/foundation/default-remotes.d/
+(NAME.toml: name, title, url and key, the file with the source's public signing key beside it; the image pins the key, so what the website
+serves at boot is not trusted for it). Each source is handled on its own: one that is unreachable does not hold back the others. An entry
+can end in `?feature` (`ersa:dev.ersa.Dialer?bluetooth`): it is installed only on a computer that has that feature (Features.Get says
+"present"). Otherwise it is skipped with a message and not recorded, so it is tried again at the next start (an adapter plugged in later
+gets its application then); a feature foundation does not know skips the entry too, and never means "install anyway". An
+application is offered once: its id is then recorded in
 /var/lib/foundation/default-apps.json, so one the person removed later is not installed again, and one that is already installed is
 only recorded. A failure (no network yet, Flathub unreachable) exits with 1 and the service tries again later; nothing is recorded for
 an application that was not installed. Ids are Flatpak application ids separated by spaces or commas; an empty setting does nothing.
@@ -12,14 +19,18 @@ import os
 import re
 import sys
 import time
+import tomllib
 
 NAME = "org.ersa.Foundation1"
 PATH = "/org/ersa/Foundation1"
-CONFIG, APPS, JOB = NAME + ".Config", NAME + ".Apps", NAME + ".Job"
+CONFIG, APPS, JOB, FEATURES = NAME + ".Config", NAME + ".Apps", NAME + ".Job", NAME + ".Features"
 STATE = os.environ.get("FOUNDATION_DEFAULT_APPS_STATE", "/var/lib/foundation/default-apps.json")
+REMOTES = os.environ.get("FOUNDATION_DEFAULT_REMOTES_DIR", "/usr/lib/foundation/default-remotes.d")
 LIMIT = 2 * 3600          # a runtime and an application can be a gigabyte or more
 FLATHUB = "flathub"
 APP_ID = re.compile(r"^[A-Za-z0-9_]+(\.[A-Za-z0-9_-]+){2,}$")
+REMOTE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$")
+FEATURE_NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
 
 class Failed(Exception):
@@ -28,6 +39,39 @@ class Failed(Exception):
 
 def ids_of(setting):
     return [word for word in re.split(r"[\s,]+", str(setting or "")) if word]
+
+
+def entries_of(setting):
+    """[(source, application id, the word as written, feature or None)]: a bare id comes from Flathub, `source:id` from the application
+    source of that name; `...?feature` wants that feature (Features.Get). An empty part is kept empty, so it is refused."""
+    entries = []
+    for word in ids_of(setting):
+        spec, question, feature = word.partition("?")
+        source, colon, app = spec.rpartition(":")
+        entries.append((source if colon else FLATHUB, app, word, feature if question else None))     # ":id" is not Flathub
+    return entries
+
+
+def load_remotes(directory, log=print):
+    """{name: {title, url, key}} from the definitions in `directory`; a broken one is reported and skipped."""
+    found = {}
+    try:
+        names = sorted(n for n in os.listdir(directory) if n.endswith(".toml"))
+    except OSError:
+        return found
+    for file in names:
+        try:
+            with open(os.path.join(directory, file), "rb") as handle:
+                data = tomllib.load(handle)
+            with open(os.path.join(directory, data["key"]), encoding="utf-8") as handle:
+                key = handle.read()
+            name, url = data["name"], data["url"]
+            if not REMOTE_NAME.match(name) or not url.startswith("https://") or "BEGIN PGP PUBLIC KEY BLOCK" not in key:
+                raise ValueError("needs a usable name, an https:// url and an armoured public key")
+            found[name] = {"title": str(data.get("title", "")), "url": url, "key": key}
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            log(f"ignoring the application source definition {file}: {error}")
+    return found
 
 
 def load_state(path):
@@ -49,7 +93,19 @@ def save_state(path, data):
     os.replace(temporary, path)
 
 
-def run(call, wait, state=STATE, log=print):
+def has_feature(call, feature, app, log):
+    """True when this computer has `feature`. Anything else (absent, cannot tell, a feature foundation does not know, no answer) is False."""
+    try:
+        state = call(FEATURES, "Get", "(s)", (feature,))[0]["state"]
+    except Exception as error:  # noqa: BLE001 - a GLib.Error in production
+        log(f"not installing {app}: cannot ask for the feature {feature}: {error}")
+        return False
+    if state != "present":
+        log(f"not installing {app}: this computer has no {feature} ({state}); it is checked again at the next start")
+    return state == "present"
+
+
+def run(call, wait, state=STATE, log=print, remotes_dir=REMOTES):
     """call(interface, method, signature, args) -> reply tuple; wait(job path) -> (ok, message). Returns the exit code."""
     data = load_state(state)
     # An earlier version added Flathub without turning signature checking on in the remote's settings, and then nobody could
@@ -63,38 +119,64 @@ def run(call, wait, state=STATE, log=print):
             log("repaired the Flathub source's signature settings")
         else:
             log(f"the Flathub source could not be repaired: {message}")
-    wanted = ids_of(call(CONFIG, "Get", "(s)", ("apps.default_apps",))[0])
-    bad = [i for i in wanted if not APP_ID.match(i)]
-    for name in bad:
-        log(f"ignoring {name!r}: not an application id")
-    wanted = [i for i in wanted if i not in bad]
+    wanted = []
+    for source, app, word, feature in entries_of(call(CONFIG, "Get", "(s)", ("apps.default_apps",))[0]):
+        if APP_ID.match(app) and REMOTE_NAME.match(source) and (feature is None or FEATURE_NAME.match(feature)):
+            wanted.append((source, app, feature))
+        else:
+            log(f"ignoring {word!r}: not an application id")
     offered = data["offered"]
-    todo = [i for i in wanted if i not in offered]
+    todo = [entry for entry in wanted if entry[1] not in offered]
+    if todo:
+        todo = [(source, app) for source, app, feature in todo if feature is None or has_feature(call, feature, app, log)]
     if not todo:
         log("no default applications to install")
         return 0
     installed = {a["id"] for a in call(APPS, "ListInstalled", None, ())[0]}
-    missing = [i for i in todo if i not in installed]
-    offered += [i for i in todo if i in installed]
+    missing = [(source, app) for source, app in todo if app not in installed]
+    offered += [app for _source, app in todo if app in installed]
     save_state(state, data)
     if not missing:
         return 0
-    log("adding the application source")
-    ok, message = wait(call(APPS, "SetupRemote", None, ())[0])
-    if not ok:
-        log(f"the application source could not be added (no network yet?): {message}")
-        return 1
+    definitions = load_remotes(remotes_dir, log)
+    have = {r["name"] for r in remotes}
+    by_source = {}
+    for source, app in missing:
+        by_source.setdefault(source, []).append(app)
     code = 0
-    for app in missing:
-        log(f"installing {app}")
-        ok, message = wait(call(APPS, "Install", "(s)", (app,))[0])
-        if ok:
-            offered.append(app)
-            save_state(state, data)
-            log(f"installed {app}")
+    for source, apps in by_source.items():
+        if source == FLATHUB:
+            log("adding the application source")
+            ok, message = wait(call(APPS, "SetupRemote", None, ())[0])
+            if not ok:
+                log(f"the application source could not be added (no network yet?): {message}")
+                code = 1
+                continue
+            install = lambda app: call(APPS, "Install", "(s)", (app,))[0]  # noqa: E731
         else:
-            log(f"{app} was not installed: {message}")
-            code = 1
+            if source not in have:
+                definition = definitions.get(source)
+                if definition is None:
+                    # nothing to retry: no later start will find a definition that is not shipped, so this is not a failure to repeat
+                    log(f"no application source named {source} is defined; not installing {', '.join(apps)}")
+                    continue
+                log(f"adding the application source {source}")
+                ok, message = wait(call(APPS, "AddRemote", "(ssss)", (source, definition["url"], definition["key"], definition["title"]))[0])
+                if not ok:
+                    log(f"the application source {source} could not be added (no network yet?): {message}")
+                    code = 1
+                    continue
+            install = lambda app, source=source: call(APPS, "InstallFrom", "(ss)", (source, app))[0]  # noqa: E731
+        for app in apps:
+            log(f"installing {app}")
+            ok, message = wait(install(app))
+            if ok:
+                offered.append(app)
+                save_state(state, data)
+                log(f"installed {app}")
+            else:
+                log(f"{app} was not installed: {message}")
+                code = 1
     return code
 
 

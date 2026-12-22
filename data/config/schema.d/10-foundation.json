@@ -28,7 +28,7 @@
   "apps.default_apps": {
     "type": "string",
     "default": "io.github.kolunmi.Bazaar",
-    "description": "Applications installed automatically, once, when the computer is first online: Flatpak ids separated by spaces (the app store by default; empty for none). One you remove is not installed again."
+    "description": "Applications installed automatically, once, when the computer is first online: Flatpak ids separated by spaces (the app store by default; empty for none). `source:id` installs from the application source of that name, which the image defines (the Ersa source, for example `ersa:dev.ersa.Dialer`); a bare id comes from Flathub. An id ending in `?feature` (`ersa:dev.ersa.Dialer?bluetooth`) is installed only on a computer that has that feature (`foundation features list`). One you remove is not installed again."
   },
   "identity.enabled": {
     "type": "boolean",

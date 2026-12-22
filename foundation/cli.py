@@ -1202,6 +1202,28 @@ def _when(epoch):
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(epoch)) if epoch else "never"
 
 
+def cmd_features_list(client, args):
+    features = client.one("Features", "List")
+    if args.json:
+        emit_json(features)
+        return 0
+    ui.title("Features")
+    shown = {"present": ui.badge("ok", "present"), "absent": ui.badge("pending", "absent"), "unknown": ui.badge("warn", "unknown")}
+    ui.table(["Feature", "What", "State", "Detail"], [[f["name"], f["title"], shown.get(f["state"], f["state"]), f.get("detail", "")] for f in features])
+    print()
+    return 0
+
+
+def cmd_features_get(client, args):
+    """Exit status 0 when the feature is present, 1 when it is absent or unknown: `foundation features get bluetooth` works in a script."""
+    feature = client.one("Features", "Get", "(s)", args.name)
+    if args.json:
+        emit_json(feature)
+    else:
+        ui.kv([(feature["title"], feature["state"] + (f" ({feature['detail']})" if feature.get("detail") else ""))])
+    return 0 if feature["state"] == "present" else 1
+
+
 def cmd_devices_status(client, args):
     status = client.one("Devices", "Status")
     if args.json:
@@ -1687,6 +1709,10 @@ def build_parser():
     add(ident, "check", cmd_identity_check, "check that the provider offers what this computer needs")
     add(ident, "login", cmd_identity_login, "sign in: approve a code on any device")
     add(ident, "logout", cmd_identity_logout, "sign out and revoke the session")
+
+    _, feat = group("features", "what this computer has (Bluetooth, fingerprint reader, ...)")
+    add(feat, "list", cmd_features_list, "list every feature and whether this computer has it")
+    add(feat, "get", cmd_features_get, "show one feature; the exit status is 0 only when it is present").add_argument("name")
 
     _, dev = group("devices", "link this computer to your Ersa ID account")
     add(dev, "status", cmd_devices_status, "show whether this computer is linked, and how its key is kept")

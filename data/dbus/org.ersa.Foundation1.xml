@@ -643,6 +643,20 @@
       <arg name="job" type="o" direction="out"/>
     </method>
   </interface>
+  <interface name="org.ersa.Foundation1.Features">
+    <!-- What this computer has, one entry per feature this foundation knows (a fixed, documented list: bluetooth, fingerprint, tpm2,
+         wifi, ...). Fields: name, title, state, detail. state is "present", "absent" or "unknown" (the provider cannot tell: the service
+         that would say is not installed or does not answer). Read only; no authorization. -->
+    <method name="List">
+      <arg name="features" type="aa{sv}" direction="out"/>
+    </method>
+    <!-- One feature, with the same fields. A name this foundation has no provider for is the error NotFound, which is different from
+         state "absent": it tells a client that the question itself is not known here. Read only; no authorization. -->
+    <method name="Get">
+      <arg name="name" type="s" direction="in"/>
+      <arg name="feature" type="a{sv}" direction="out"/>
+    </method>
+  </interface>
   <interface name="org.ersa.Foundation1.Devices">
     <!-- This computer's link to an Ersa ID account and its daily health check-in (docs/devices-and-telemetry.md). The computer holds a key
          of its own and only the public half ever leaves; the check-in is signed with it, so reporting needs no account token. The address
