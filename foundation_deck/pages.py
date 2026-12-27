@@ -20,7 +20,7 @@ from foundation import identity  # noqa: E402
 from foundation.i18n import Domain
 
 _ = Domain("ersa-deck")
-from . import icons, model  # noqa: E402
+from . import icons, model, providers  # noqa: E402
 
 
 def clear(group):
@@ -1359,6 +1359,145 @@ class ErsaId(Page):
             self.reload()
         self.win.confirm(_("Sign out of Ersa ID?"), _("This computer forgets your account. Your files and settings stay."), _("Sign Out"),
                          lambda: done(identity.logout(self.settings)))
+
+
+# -- Pages provided by other packages --------------------------------------------------------------
+
+class ProviderPage(Page):
+    """One page a package provides over the session bus (providers.py). Its service draws nothing and Deck decides nothing."""
+
+    def __init__(self, win, manifest):
+        super().__init__(win)
+        self.manifest, self.bus, self.drawn, self.drawing = manifest, None, [], False
+        self.bars = {}                                  # id -> (bar, label), moved in place while something runs
+        self.build_header(manifest["title"], manifest.get("description", ""))
+        self.message = Adw.Banner(title="", revealed=False)
+        self.add(self.message)
+
+    def call(self, method, parameters, reply_type, done=None):
+        def finished(bus, result):
+            try:
+                reply = bus.call_finish(result)
+            except GLib.Error as error:
+                Gio.DBusError.strip_remote_error(error)
+                self.error.set_title(error.message)
+                self.error.set_revealed(True)
+                if method != "Describe":
+                    self.load()                     # back to what is really set
+                return
+            if done:
+                done(reply.unpack())
+        if self.bus is None:
+            try:
+                self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+            except GLib.Error as error:
+                self.error.set_title(error.message)
+                self.error.set_revealed(True)
+                return
+            self.bus.signal_subscribe(self.manifest["bus_name"], providers.INTERFACE, "Changed", self.manifest["object_path"],
+                                      None, Gio.DBusSignalFlags.NONE, lambda *_: self.load())
+            self.bus.signal_subscribe(self.manifest["bus_name"], providers.INTERFACE, "Progress", self.manifest["object_path"],
+                                      None, Gio.DBusSignalFlags.NONE, lambda *args: self.moved(*args[5].unpack()))
+        self.bus.call(self.manifest["bus_name"], self.manifest["object_path"], providers.INTERFACE, method, parameters,
+                      GLib.VariantType(reply_type) if reply_type else None, Gio.DBusCallFlags.NONE, 30_000, None, finished)
+
+    def load(self):
+        self.call("Describe", None, "(s)", lambda reply: self.draw(providers.parse(reply[0])))
+
+    def draw(self, page):
+        self.drawing = True
+        self.message.set_title(page["message"])
+        self.message.set_revealed(bool(page["message"]))
+        if page["description"]:
+            self.blurb.set_label(page["description"])
+        for group in self.drawn:
+            self.column.remove(group)
+        self.drawn, self.bars = [], {}
+        for spec in page["groups"]:
+            group = self.group(spec["title"] or None)
+            self.drawn.append(group)
+            for row in spec["rows"]:
+                group.add(self.row(row))
+        self.drawing = False
+
+    def moved(self, key, value, text):
+        if key in self.bars:
+            bar, label = self.bars[key]
+            self.fill(bar, value)
+            label.set_label(text)
+
+    @staticmethod
+    def fill(bar, value):
+        if value < 0:
+            bar.pulse()
+        else:
+            bar.set_fraction(value)
+
+    def progress_row(self, key, title, text, value):
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12, margin_start=12,
+                       margin_end=12)
+        bar, label = Gtk.ProgressBar(), Gtk.Label(label=text, xalign=0, css_classes=["dim-label", "caption"])
+        self.fill(bar, value)
+        for widget in (Gtk.Label(label=title, xalign=0), bar, label):
+            body.append(widget)
+        self.bars[key] = (bar, label)
+        return Adw.PreferencesRow(child=body, activatable=False)
+
+    def put(self, key, variant):
+        if not self.drawing:
+            self.error.set_revealed(False)
+            self.call("Set", GLib.Variant("(sv)", (key, variant)), None)
+
+    def act(self, key):
+        self.error.set_revealed(False)
+        self.call("Run", GLib.Variant("(s)", (key,)), None)
+
+    def row(self, spec):
+        key, kind, value = spec["id"], spec["kind"], spec.get("value")
+        title, subtitle = str(spec.get("title") or ""), str(spec.get("subtitle") or "")
+        if kind == "progress":
+            return self.progress_row(key, title, subtitle, value if isinstance(value, (int, float)) else -1)
+        if kind == "switch":
+            row = Adw.SwitchRow(use_markup=False, title=title, subtitle=subtitle)
+            row.set_active(bool(value))
+            row.connect("notify::active", lambda r, _p: self.put(key, GLib.Variant.new_boolean(r.get_active())))
+        elif kind == "choice":
+            choices = [(str(i), str(label)) for i, label in spec.get("choices") or []]
+            row = Adw.ComboRow(use_markup=False, title=title, subtitle=subtitle,
+                               model=Gtk.StringList.new([label for _i, label in choices]))
+            row.set_selected(next((n for n, (i, _l) in enumerate(choices) if i == value), 0))
+            row.connect("notify::selected", lambda r, _p: self.put(key, GLib.Variant.new_string(choices[r.get_selected()][0])))
+        elif kind == "entry":
+            row = Adw.EntryRow(use_markup=False, title=title, text=str(value or ""))
+            row.set_show_apply_button(True)
+            row.connect("apply", lambda r: self.put(key, GLib.Variant.new_string(r.get_text())))
+        else:
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
+            label = str(spec.get("label") or "")
+            css = ["destructive-action"] if spec.get("destructive") else []
+            if kind == "file":
+                handler = lambda: self.choose(key, spec.get("patterns") or [])
+            elif spec.get("confirm"):
+                handler = lambda: self.win.confirm(title, str(spec["confirm"]), label, lambda: self.act(key))
+            else:
+                handler = lambda: self.act(key)
+            row.add_suffix(text_button(label, handler, *css))
+        row.set_sensitive(spec.get("sensitive", True) is not False)
+        return row
+
+    def choose(self, key, patterns):
+        chosen = Gtk.FileFilter()
+        for pattern in patterns:
+            chosen.add_pattern(str(pattern))
+
+        def done(dialog, result):
+            try:
+                path = dialog.open_finish(result).get_path()
+            except GLib.Error:
+                return                              # dismissed
+            if path:
+                self.put(key, GLib.Variant.new_string(path))
+        Gtk.FileDialog(default_filter=chosen).open(self.win, None, done)
 
 
 PAGE_CLASSES = {"ersaid": ErsaId, "overview": Overview, "updates": Updates, "bundles": Bundles, "repositories": Repositories,

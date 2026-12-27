@@ -190,7 +190,9 @@ class Text(unittest.TestCase):
         self.assertEqual([h for h, _p in model.SECTIONS], [None, "Software", "System", "History", "Developer"])
         self.assertEqual([p[0] for p in model.SECTIONS[0][1]], ["ersaid", "overview"])           # the account card, then the overview
         self.assertEqual([p[0] for p in dict(model.SECTIONS)["Software"]], ["updates", "bundles", "repositories"])
-        self.assertEqual([p[0] for p in dict(model.SECTIONS)["System"]], ["slots", "encryption", "advanced"])
+        # Pages that packages installed on this machine provide are not Deck's own.
+        self.assertEqual([p[0] for p in dict(model.SECTIONS)["System"] if p[0] not in model.PROVIDERS],
+                         ["slots", "encryption", "advanced"])
         self.assertEqual(model.DEVELOPER_PAGES, {"developer"})
 
     def test_failed_update_and_search(self):

@@ -64,7 +64,8 @@ class DeckWindow(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True, hexpand=True)
         self.pages = {}
         for name, _title, _icon in model.PAGES:
-            self.pages[name] = pages.PAGE_CLASSES[name](self)
+            self.pages[name] = (pages.ProviderPage(self, model.PROVIDERS[name]) if name in model.PROVIDERS
+                                else pages.PAGE_CLASSES[name](self))
             self.stack.add_named(self.pages[name], name)
         self.toasts = Adw.ToastOverlay(child=self.stack)
         self.split = Adw.NavigationSplitView(min_sidebar_width=190, max_sidebar_width=260, sidebar_width_fraction=0.23)

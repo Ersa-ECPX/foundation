@@ -5,6 +5,8 @@ import re
 import time
 from foundation.i18n import Domain
 
+from . import providers
+
 _ = Domain("ersa-deck")
 
 PRODUCT = "Ersa Compute Platform"
@@ -144,6 +146,36 @@ def page_matches(name, title, query):
     return not query or all(word in f"{title} {SEARCH_TERMS.get(name, '')}".lower() for word in query.split())
 
 
+
+PAGE_BLURBS = {
+    "updates": _("Check to see whether an update is available."),
+    "ersaid": _("Your Ersa ID account on this computer."),
+    "bundles": _("System-level software such as codecs and tools."),
+    "repositories": _("Where software comes from, and what the system image contains."),
+    "slots": _("The two system copies, so an update can fall back."),
+    "encryption": _("Whether your files are protected if someone takes the disk."),
+    "advanced": _("Remote access and other settings for experienced users."),
+    "activity": _("What the system did, and how it went."),
+    "developer": _("For building and fixing the system. These options are off unless you turn them on."),
+}
+
+# Pages that installed packages provide (providers.py) join the section their manifest names, or System.
+PROVIDERS = providers.installed(taken={name for _heading, group in SECTIONS for name, _t, _i in group})
+
+
+def _with_providers(sections):
+    sections = [(heading, list(group)) for heading, group in sections]
+    by_heading = {heading: group for heading, group in sections}
+    for name, manifest in PROVIDERS.items():
+        headings = {"Software": _("Software"), "System": _("System")}
+        group = by_heading[headings.get(manifest.get("section"), _("System"))]
+        group.append((name, manifest["title"], manifest.get("icon") or "application-x-addon-symbolic"))
+        SEARCH_TERMS[name] = f"{manifest['title']} {manifest.get('search', '')}".lower()
+        PAGE_BLURBS[name] = manifest.get("description", "")
+    return tuple((heading, tuple(group)) for heading, group in sections)
+
+
+SECTIONS = _with_providers(SECTIONS)
 PAGES = tuple(page for _heading, pages in SECTIONS for page in pages)
 
 
@@ -540,17 +572,6 @@ def encryption_view(status):
 
 
 # The line under each page's headline (Updates sets its own: it shows the update state).
-PAGE_BLURBS = {
-    "updates": _("Check to see whether an update is available."),
-    "ersaid": _("Your Ersa ID account on this computer."),
-    "bundles": _("System-level software such as codecs and tools."),
-    "repositories": _("Where software comes from, and what the system image contains."),
-    "slots": _("The two system copies, so an update can fall back."),
-    "encryption": _("Whether your files are protected if someone takes the disk."),
-    "advanced": _("Remote access and other settings for experienced users."),
-    "activity": _("What the system did, and how it went."),
-    "developer": _("For building and fixing the system. These options are off unless you turn them on."),
-}
 
 
 # -- application sources (Flatpak remotes) -------------------------------------------------------
