@@ -43,7 +43,7 @@ CSS = b"""
 .update-progress trough { min-height: 10px; border-radius: 5px; background-color: alpha(currentColor, 0.1); }
 .update-progress progress { min-height: 10px; border-radius: 5px; background-image: linear-gradient(90deg, @accent_bg_color, shade(@accent_bg_color, 1.25)); }
 .update-percent { font-size: 3em; font-weight: 800; font-feature-settings: "tnum"; letter-spacing: -1px; }
-.account-card { padding: 8px 10px; border-radius: 12px; margin: 4px 0 6px 0; }
+.account-card { padding: 8px; border-radius: 12px; margin: 4px 6px 8px 6px; }
 .account-name { font-weight: 700; font-size: 1.05em; }
 .sidebar-heading { font-size: 0.8em; font-weight: 700; opacity: 0.55; letter-spacing: 0.5px; margin: 14px 1px 2px 1px; }
 """
