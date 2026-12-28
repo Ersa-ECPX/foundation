@@ -1371,6 +1371,10 @@ def cmd_identity_login(client, args):
     except identity.IdentityError as error:
         raise UserError(str(error))
     path = identity.save_session(session)
+    # The ID token may say little: the name and picture come from the provider's profile.
+    profile = identity.refresh_profile(provider)
+    if profile:
+        session["claims"] = profile
     who = session["claims"].get("email") or session["claims"].get("preferred_username") or session["claims"].get("sub", "")
     if args.json:
         emit_json({"signed_in": True, "account": session["claims"]})

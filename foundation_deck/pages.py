@@ -57,19 +57,19 @@ def text_button(label, handler, *css):
 
 
 def hero_box():
-    return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, halign=Gtk.Align.CENTER, margin_top=12, margin_bottom=8)
+    return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_bottom=8)
 
 
 class Page(Gtk.ScrolledWindow):
-    """A scrolling, centred column; add() appends to it."""
+    """A scrolling column whose contents start at its left edge; add() appends to it."""
     loaded = False
 
     def __init__(self, win):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         self.win = win
-        self.column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=24, margin_bottom=32,
-                              margin_start=16, margin_end=16)
-        self.set_child(Adw.Clamp(maximum_size=600, tightening_threshold=500, child=self.column))
+        self.column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=32, margin_bottom=32,
+                              margin_start=32, margin_end=32)
+        self.set_child(Adw.Clamp(maximum_size=880, tightening_threshold=880, child=self.column))
         self.error = Adw.Banner(title="", revealed=False, css_classes=["page-error"])
         self.column.append(self.error)
         self.heading, self.blurb, self.actions = None, None, None
@@ -79,10 +79,10 @@ class Page(Gtk.ScrolledWindow):
 
     def build_header(self, title, blurb):
         header = hero_box()
-        self.heading = Gtk.Label(label=title, css_classes=["title-1"], halign=Gtk.Align.CENTER)
-        self.blurb = Gtk.Label(label=blurb, css_classes=["dim-label", "page-blurb"], wrap=True, justify=Gtk.Justification.CENTER,
+        self.heading = Gtk.Label(label=title, css_classes=["title-1"], halign=Gtk.Align.START)
+        self.blurb = Gtk.Label(label=blurb, css_classes=["dim-label", "page-blurb"], wrap=True, justify=Gtk.Justification.LEFT, xalign=0,
                                max_width_chars=44)
-        self.actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.CENTER, margin_top=10, visible=False)
+        self.actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.START, margin_top=10, visible=False)
         for widget in (self.heading, self.blurb, self.actions):
             header.append(widget)
         self.column.append(header)
@@ -130,11 +130,11 @@ class Overview(Page):
     def __init__(self, win):
         super().__init__(win)
         hero = hero_box()
-        self.hero_logo = Gtk.Image(pixel_size=88, halign=Gtk.Align.CENTER)
-        self.version_label = Gtk.Label(label=_("\u2026"), css_classes=["hero-version"])
-        self.slot_label = Gtk.Label(label="", css_classes=["dim-label"])
-        self.pill = Gtk.Label(label="", halign=Gtk.Align.CENTER, margin_top=4, css_classes=["status-pill", "unknown"])
-        for widget in (self.hero_logo, Gtk.Label(label=model.PRODUCT.upper(), css_classes=["hero-product"], margin_top=8),
+        self.hero_logo = Gtk.Image(pixel_size=88, halign=Gtk.Align.START)
+        self.version_label = Gtk.Label(label=_("\u2026"), css_classes=["hero-version"], xalign=0)
+        self.slot_label = Gtk.Label(label="", css_classes=["dim-label"], xalign=0)
+        self.pill = Gtk.Label(label="", halign=Gtk.Align.START, margin_top=4, css_classes=["status-pill", "unknown"])
+        for widget in (self.hero_logo, Gtk.Label(label=model.PRODUCT.upper(), css_classes=["hero-product"], margin_top=8, xalign=0),
                        self.version_label, self.slot_label, self.pill):
             hero.append(widget)
         self.add(hero)
@@ -208,14 +208,14 @@ class Updates(Page):
         # While an update installs this is all the page shows: the real progress, and the step it is on.
         self.installing, self._pulse = False, 0
         self.progress_bar = Gtk.ProgressBar(hexpand=True, css_classes=["update-progress"])
-        self.progress_percent = Gtk.Label(label="", css_classes=["update-percent"], halign=Gtk.Align.CENTER)
+        self.progress_percent = Gtk.Label(label="", css_classes=["update-percent"], halign=Gtk.Align.START)
         # the step changes with a crossfade; the bar and the percentage move together, eased, instead of jumping
         self.progress_step = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=250,
-                                       hhomogeneous=False, vhomogeneous=False, halign=Gtk.Align.CENTER)
+                                       hhomogeneous=False, vhomogeneous=False, halign=Gtk.Align.START)
         self._step_flip, self._step_text = 0, ""
         self._shown, self._animation = 0.0, None
         self.progress_note = Gtk.Label(label=_("Nothing restarts the computer by itself."), css_classes=["dim-label", "caption"],
-                                       halign=Gtk.Align.CENTER)
+                                       halign=Gtk.Align.START)
         self.progress = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, visible=False, margin_top=8)
         for widget in (self.progress_percent, self.progress_bar, self.progress_step, self.progress_note):
             self.progress.append(widget)
@@ -229,8 +229,8 @@ class Updates(Page):
             self.switches[key] = row
             auto.add(row)
         # Less common ways to update are behind one button, so the page keeps to checking, installing and restarting.
-        self.advanced_button = text_button(_("Advanced"), self.show_advanced, "flat")
-        self.advanced_button.set_halign(Gtk.Align.CENTER)
+        self.advanced_button = text_button(_("Advanced"), self.show_advanced, "pill")
+        self.advanced_button.set_halign(Gtk.Align.START)
         self.add(self.advanced_button)
 
     def show_advanced(self):
@@ -332,7 +332,7 @@ class Updates(Page):
             return
         self._step_text = text
         self._step_flip += 1
-        label = Gtk.Label(label=text, css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER)
+        label = Gtk.Label(label=text, css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.LEFT, xalign=0)
         name = f"step{self._step_flip}"
         previous = self.progress_step.get_visible_child()
         self.progress_step.add_named(label, name)
@@ -1096,14 +1096,14 @@ class ErsaId(Page):
         self.settings, self.cancelled, self.signing_in, self.pictures = identity.settings_from({}), False, False, {}
         self.epoch = 0                       # bumped by every sign-in and sign-out, so a slower answer from before it is ignored
         hero = hero_box()
-        self.avatar = Adw.Avatar(size=96, show_initials=True, halign=Gtk.Align.CENTER)
-        self.name = Gtk.Label(label="", css_classes=["title-1"], halign=Gtk.Align.CENTER, wrap=True)
-        self.email = Gtk.Label(label="", css_classes=["dim-label"], halign=Gtk.Align.CENTER, wrap=True, selectable=True)
+        self.avatar = Adw.Avatar(size=96, show_initials=True, halign=Gtk.Align.START)
+        self.name = Gtk.Label(label="", css_classes=["title-1"], halign=Gtk.Align.START, wrap=True)
+        self.email = Gtk.Label(label="", css_classes=["dim-label"], halign=Gtk.Align.START, wrap=True, selectable=True)
         for widget in (self.avatar, self.name, self.email):
             hero.append(widget)
         self.add(hero)
         self.code_group = self.group(_("Approve this sign-in"), _("Open the page on any device and enter this code."))
-        self.code = Gtk.Label(label="", css_classes=["title-1"], selectable=True, halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=6)
+        self.code = Gtk.Label(label="", css_classes=["title-1"], selectable=True, halign=Gtk.Align.START, margin_top=6, margin_bottom=6)
         self.code.add_css_class("monospace")
         code_row = Adw.PreferencesRow(child=self.code, activatable=False)
         self.code_group.add(code_row)
@@ -1111,7 +1111,7 @@ class ErsaId(Page):
         self.cancel_button = text_button(_("Cancel"), lambda: self.cancel(), "pill")
         self.sign_in_button = text_button(_("Sign In"), lambda: self.sign_in(), "suggested-action", "pill")
         self.sign_out_button = text_button(_("Sign Out"), lambda: self.sign_out(), "pill")
-        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.START)
         for button in (self.sign_in_button, self.open_button, self.cancel_button, self.sign_out_button):
             buttons.append(button)
         self.add(buttons)

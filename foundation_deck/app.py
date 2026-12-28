@@ -24,10 +24,38 @@ from .tasks import TaskPanel  # noqa: E402
 APP_ID = "org.ersa.Deck"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# The palette of the Ersa portfolio, which the initial setup also wears: mineral charcoal, off white and one amber signal.
+def _palette(bg, surface, block, hover, text, muted, link, line):
+    names = dict(accent_bg_color="#e9a34b", accent_fg_color="#1b2628", accent_color=link, window_bg_color=bg, window_fg_color=text,
+                 view_bg_color=bg, view_fg_color=text, card_bg_color=block, card_fg_color=text, headerbar_bg_color=bg,
+                 headerbar_fg_color=text, sidebar_bg_color=surface, sidebar_fg_color=text, sidebar_backdrop_color=surface,
+                 dialog_bg_color=surface, popover_bg_color=surface, ersa_block=block, ersa_block_hover=hover, ersa_muted=muted,
+                 ersa_line=line)
+    return "".join(f"@define-color {name} {value};\n" for name, value in names.items()).encode()
+
+
+DARK = _palette("#1b2628", "#243133", "#2b3839", "#354446", "#eef2ed", "#b9c9c4", "#f3b562", "rgba(238,242,237,0.14)")
+LIGHT = _palette("#eef2ed", "#ffffff", "#dde5e0", "#cbd9d4", "#1b2628", "#47585a", "#8a5610", "rgba(27,38,40,0.16)")
+
 CSS = b"""
+window { font-family: "Inter", sans-serif; }
+.title-1, .title-2 { font-family: "Inter Tight", "Inter", sans-serif; font-weight: 200; letter-spacing: -0.5px; }
+.title-1 { font-size: 40px; }
+.title-4, preferencesgroup > box > box label.heading { font-weight: 500; }
+button, entry, row, .card, list.boxed-list { border-radius: 8px; }
+button { box-shadow: none; }
+button.pill { border-radius: 8px; }
+.card, list.boxed-list { box-shadow: none; }
+list.boxed-list { background: transparent; }
+list.boxed-list > row { background-color: @ersa_block; border: none; border-radius: 8px; margin-bottom: 4px; }
+list.boxed-list > row.activatable:hover, list.boxed-list > row.expander row.header:hover { background-color: @ersa_block_hover; }
+.navigation-sidebar > row { border-radius: 8px; }
+.navigation-sidebar > row:selected, .navigation-sidebar > row:selected:hover { background-color: @accent_bg_color; color: @accent_fg_color; }
+.navigation-sidebar > row:selected label, .navigation-sidebar > row:selected image { color: @accent_fg_color; opacity: 1; }
+.monospace { font-family: "Inter", sans-serif; font-feature-settings: "tnum"; }
 .hero-version { font-size: 56px; font-weight: 200; letter-spacing: -0.5px; }
 .hero-product { font-weight: 500; letter-spacing: 1.4px; font-size: 0.85em; opacity: 0.6; }
-.status-pill { padding: 3px 14px; border-radius: 999px; font-size: 0.9em; font-weight: 600; }
+.status-pill { padding: 4px 12px; border-radius: 8px; font-size: 0.9em; font-weight: 600; }
 .status-pill.good { background-color: alpha(@success_bg_color, 0.22); color: @success_color; }
 .status-pill.pending { background-color: alpha(@warning_bg_color, 0.25); color: @warning_color; }
 .status-pill.unknown { background-color: alpha(currentColor, 0.1); }
@@ -43,7 +71,7 @@ CSS = b"""
 .update-progress trough { min-height: 10px; border-radius: 5px; background-color: alpha(currentColor, 0.1); }
 .update-progress progress { min-height: 10px; border-radius: 5px; background-image: linear-gradient(90deg, @accent_bg_color, shade(@accent_bg_color, 1.25)); }
 .update-percent { font-size: 3em; font-weight: 800; font-feature-settings: "tnum"; letter-spacing: -1px; }
-.account-card { padding: 8px; border-radius: 12px; margin: 4px 6px 8px 6px; }
+.account-card { padding: 8px; border-radius: 8px; margin: 4px 6px 8px 6px; }
 .account-name { font-weight: 700; font-size: 1.05em; }
 .sidebar-heading { font-size: 0.8em; font-weight: 700; opacity: 0.55; letter-spacing: 0.5px; margin: 14px 1px 2px 1px; }
 """
@@ -58,8 +86,11 @@ class DeckWindow(Adw.ApplicationWindow):
         self.developer = False                 # developer mode: the Developer Options page is in the sidebar only while it is on
         self._account, self.account_row = None, None
         provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_display(self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        style = Adw.StyleManager.get_default()
+        paint = lambda *_: provider.load_from_data((DARK if style.get_dark() else LIGHT) + CSS)
+        style.connect("notify::dark", paint)
+        paint()
+        Gtk.StyleContext.add_provider_for_display(self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         self.tasks = TaskPanel()
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True, hexpand=True)
         self.pages = {}
@@ -70,7 +101,7 @@ class DeckWindow(Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=self.stack)
         self.split = Adw.NavigationSplitView(min_sidebar_width=190, max_sidebar_width=260, sidebar_width_fraction=0.23)
         self.content_page = Adw.NavigationPage(title=_("Overview"), tag="content")
-        header = Adw.HeaderBar()
+        header = Adw.HeaderBar(show_title=False)       # the page opens with its own, larger heading
         refresh = icons.button("view-refresh-symbolic", _("Refresh (Ctrl+R)"))
         refresh.connect("clicked", lambda _b: self.refresh())
         header.pack_end(refresh)
