@@ -2,259 +2,263 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: es\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: foundation_installer/app.py:374
+#: foundation_installer/app.py:327
+msgid "Switch between light and dark"
+msgstr "Cambiar entre claro y oscuro"
+
+#: foundation_installer/app.py:429
 msgid "Select your language"
 msgstr "Seleccione su idioma"
 
-#: foundation_installer/app.py:374
+#: foundation_installer/app.py:429
 msgid "This sets the language of the installed system."
 msgstr "Esto establece el idioma del sistema instalado."
 
-#: foundation_installer/app.py:403 foundation_installer/app.py:236
+#: foundation_installer/app.py:458 foundation_installer/app.py:287
 msgid "Go Back"
 msgstr "Atrás"
 
-#: foundation_installer/app.py:404 foundation_installer/app.py:241
+#: foundation_installer/app.py:459 foundation_installer/app.py:292
 msgid "Refresh Disks"
 msgstr "Actualizar discos"
 
-#: foundation_installer/app.py:405 foundation_installer/app.py:245
+#: foundation_installer/app.py:460 foundation_installer/app.py:295
 msgid "Customize…"
 msgstr "Personalizar…"
 
-#: foundation_installer/app.py:407 foundation_installer/app.py:238 foundation_installer/app.py:291 foundation_installer/app.py:316 foundation_installer/app.py:320 foundation_installer/app.py:408
-msgid "Continue"
-msgstr "Continuar"
-
-#: foundation_installer/app.py:419
+#: foundation_installer/app.py:473
 msgid "Select your time zone"
 msgstr "Seleccione su zona horaria"
 
-#: foundation_installer/app.py:419
+#: foundation_installer/app.py:473
 msgid "This sets the clock of the installed system."
 msgstr "Esto establece el reloj del sistema instalado."
 
-#: foundation_installer/app.py:458
+#: foundation_installer/app.py:512
 msgid "Select the disk where you want to install"
 msgstr "Seleccione el disco donde desea instalar"
 
-#: foundation_installer/app.py:472
+#: foundation_installer/app.py:526
 msgid "Protect your data"
 msgstr ""
 
-#: foundation_installer/app.py:473
+#: foundation_installer/app.py:527
 msgid "Encryption keeps your files and settings private if this computer is lost or stolen."
 msgstr ""
 
-#: foundation_installer/app.py:503
+#: foundation_installer/app.py:557
 msgid "Without encryption, anyone who has the disk can read your files and settings."
 msgstr ""
 
-#: foundation_installer/app.py:536
+#: foundation_installer/app.py:590
 msgid "Ready to install"
 msgstr "Listo para instalar"
 
-#: foundation_installer/app.py:536
+#: foundation_installer/app.py:590
 msgid "Review what will happen."
 msgstr "Revise lo que va a ocurrir."
 
-#: foundation_installer/app.py:612
+#: foundation_installer/app.py:666
 msgid "This installs the system on a disk in this computer. You choose the disk next, and you see exactly what will be erased before anything is changed."
 msgstr "Esto instala el sistema en un disco de este equipo. A continuación elegirá el disco y verá exactamente qué se borrará antes de que se cambie nada."
 
-#: foundation_installer/app.py:743
+#: foundation_installer/app.py:797
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: foundation_installer/app.py:744
+#: foundation_installer/app.py:798
 msgid "Erase and Install"
 msgstr "Borrar e instalar"
 
-#: foundation_installer/app.py:760 foundation_installer/app.py:552
+#: foundation_installer/app.py:814 foundation_installer/app.py:606
 msgid "Preparing…"
 msgstr "Preparando…"
 
-#: foundation_installer/app.py:309
+#: foundation_installer/app.py:289 foundation_installer/app.py:361
+msgid "Continue"
+msgstr "Continuar"
+
+#: foundation_installer/app.py:379
 msgid "Starting…"
 msgstr "Iniciando…"
 
-#: foundation_installer/app.py:350
+#: foundation_installer/app.py:406
 msgid "Search"
 msgstr "Buscar"
 
-#: foundation_installer/app.py:467
+#: foundation_installer/app.py:521
 msgid "No disks were found."
 msgstr "No se encontró ningún disco."
 
-#: foundation_installer/app.py:475
+#: foundation_installer/app.py:529
 msgid "Encrypt your data"
 msgstr ""
 
-#: foundation_installer/app.py:476
+#: foundation_installer/app.py:530
 msgid "Your files and settings can only be read with this computer's key or your recovery key."
 msgstr ""
 
-#: foundation_installer/app.py:481 foundation_installer/app.py:482
+#: foundation_installer/app.py:535 foundation_installer/app.py:536
 msgid "Passphrase"
 msgstr ""
 
-#: foundation_installer/app.py:483
+#: foundation_installer/app.py:537
 msgid "Confirm passphrase"
 msgstr ""
 
-#: foundation_installer/app.py:505
+#: foundation_installer/app.py:559
 msgid "This computer unlocks your data by itself with its security chip (TPM). You also get a recovery key."
 msgstr ""
 
-#: foundation_installer/app.py:507
+#: foundation_installer/app.py:561
 msgid "Your data is unlocked with a passphrase each time the computer starts. You also get a recovery key."
 msgstr ""
 
-#: foundation_installer/app.py:524 foundation_installer/app.py:634 foundation_installer/app.py:732 foundation_installer/app.py:737
+#: foundation_installer/app.py:578 foundation_installer/app.py:688 foundation_installer/app.py:786 foundation_installer/app.py:791
 msgid "Install"
 msgstr "Instalar"
 
-#: foundation_installer/app.py:542
+#: foundation_installer/app.py:596
 msgid "What will be installed"
 msgstr "Qué se instalará"
 
-#: foundation_installer/app.py:558
+#: foundation_installer/app.py:612
 msgid "Do not turn off the computer or remove the disk."
 msgstr "No apague el equipo ni retire el disco."
 
-#: foundation_installer/app.py:602
+#: foundation_installer/app.py:656
 msgid "This system's management service cannot install to a disk."
 msgstr "El servicio de gestión de este sistema no puede instalar en un disco."
 
-#: foundation_installer/app.py:615 foundation_installer/app.py:876
+#: foundation_installer/app.py:669 foundation_installer/app.py:932
 msgid "The installer cannot start"
 msgstr "El instalador no puede iniciarse"
 
-#: foundation_installer/app.py:710
+#: foundation_installer/app.py:764
 msgid "OK"
 msgstr "Aceptar"
 
-#: foundation_installer/app.py:721
+#: foundation_installer/app.py:775
 msgid "Language"
 msgstr "Idioma"
 
-#: foundation_installer/app.py:721
+#: foundation_installer/app.py:775
 msgid "Time zone"
 msgstr "Zona horaria"
 
-#: foundation_installer/app.py:722
+#: foundation_installer/app.py:776
 msgid "Encryption"
 msgstr ""
 
-#: foundation_installer/app.py:821
+#: foundation_installer/app.py:875
 msgid "Installation complete"
 msgstr "Instalación completada"
 
-#: foundation_installer/app.py:822
+#: foundation_installer/app.py:876
 msgid "Remove the installation medium, then restart to start the new system."
 msgstr "Retire el medio de instalación y reinicie para arrancar el nuevo sistema."
 
-#: foundation_installer/app.py:824
+#: foundation_installer/app.py:878
 msgid "Restart"
 msgstr "Reiniciar"
 
-#: foundation_installer/app.py:831 foundation_installer/app.py:835
+#: foundation_installer/app.py:885 foundation_installer/app.py:889
 msgid "Show Details"
 msgstr "Mostrar detalles"
 
-#: foundation_installer/app.py:841
+#: foundation_installer/app.py:895
 msgid "Installation failed"
 msgstr "Error en la instalación"
 
-#: foundation_installer/app.py:893
+#: foundation_installer/app.py:949
 msgid "{product} Installer"
 msgstr "Instalador de {product}"
 
-#: foundation_installer/app.py:402 foundation_installer/app.py:215
+#: foundation_installer/app.py:457 foundation_installer/app.py:251
 msgid "Install {product}"
 msgstr "Instalar {product}"
 
-#: foundation_installer/app.py:447
+#: foundation_installer/app.py:501
 msgid "Detected from your network. Change it if it is wrong."
 msgstr "Detectado a partir de su red. Cámbielo si es incorrecto."
 
-#: foundation_installer/app.py:459
+#: foundation_installer/app.py:513
 msgid "{product} is installed on the whole disk. Nothing is changed until you confirm."
 msgstr "{product} se instala en todo el disco. No se cambia nada hasta que lo confirme."
 
-#: foundation_installer/app.py:511
+#: foundation_installer/app.py:565
 msgid "Use at least 8 characters."
 msgstr ""
 
-#: foundation_installer/app.py:511
+#: foundation_installer/app.py:565
 msgid "The passphrases do not match."
 msgstr ""
 
-#: foundation_installer/app.py:610
+#: foundation_installer/app.py:664
 msgid "Install {product}{version}"
 msgstr "Instalar {product}{version}"
 
-#: foundation_installer/app.py:616
+#: foundation_installer/app.py:670
 msgid "Try Again"
 msgstr "Intentar de nuevo"
 
-#: foundation_installer/app.py:616 foundation_installer/app.py:844 foundation_installer/app.py:877
+#: foundation_installer/app.py:670 foundation_installer/app.py:898 foundation_installer/app.py:933
 msgid "Quit"
 msgstr "Salir"
 
-#: foundation_installer/app.py:708
+#: foundation_installer/app.py:762
 msgid "This disk cannot be used"
 msgstr "Este disco no se puede usar"
 
-#: foundation_installer/app.py:722
+#: foundation_installer/app.py:776
 msgid "On"
 msgstr ""
 
-#: foundation_installer/app.py:722
+#: foundation_installer/app.py:776
 msgid "Off"
 msgstr ""
 
-#: foundation_installer/app.py:815
+#: foundation_installer/app.py:869
 msgid "Write this key down and keep it somewhere safe, away from this computer. It is the only way to unlock your data if the security chip or your passphrase cannot."
 msgstr ""
 
-#: foundation_installer/app.py:818
+#: foundation_installer/app.py:872
 msgid "I have saved my recovery key"
 msgstr ""
 
-#: foundation_installer/app.py:835
+#: foundation_installer/app.py:889
 msgid "Hide Details"
 msgstr "Ocultar detalles"
 
-#: foundation_installer/app.py:844
+#: foundation_installer/app.py:898
 msgid "Choose a Disk"
 msgstr "Elegir un disco"
 
-#: foundation_installer/app.py:889
+#: foundation_installer/app.py:945
 msgid "{product} installer"
 msgstr "Instalador de {product}"
 
-#: foundation_installer/app.py:558
+#: foundation_installer/app.py:612
 msgid "Installing {product}"
 msgstr "Instalando {product}"
 
-#: foundation_installer/app.py:665 foundation_installer/model.py:45
+#: foundation_installer/app.py:719 foundation_installer/model.py:45
 msgid "cannot be used"
 msgstr "no se puede usar"
 
-#: foundation_installer/app.py:709
+#: foundation_installer/app.py:763
 msgid "The service refused this disk."
 msgstr "El servicio rechazó este disco."
 
-#: foundation_installer/app.py:742
+#: foundation_installer/app.py:796
 msgid "Erase {disk}?"
 msgstr "¿Borrar {disk}?"
 
-#: foundation_installer/app.py:820
+#: foundation_installer/app.py:874
 msgid "Your recovery key"
 msgstr ""
 
-#: foundation_installer/app.py:842
+#: foundation_installer/app.py:896
 msgid "{message}\n\nThe disk may have been erased and will not start. It is safe to try again."
 msgstr "{message}\n\nEs posible que el disco se haya borrado y no arrancará. Es seguro intentarlo de nuevo."
 

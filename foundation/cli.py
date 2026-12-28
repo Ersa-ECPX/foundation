@@ -1363,10 +1363,11 @@ def cmd_identity_login(client, args):
     _identity_ready(provider)
     try:
         started = identity.start_login(provider)
+        # Flushed, as Initial Setup reads these through a pipe while this waits for the approval.
         print(f"Open {started.get('verification_uri_complete') or started['verification_uri']} on any device")
         if not started.get("verification_uri_complete"):
             print(f"and enter the code {started['user_code']}")
-        print("Waiting for you to approve it\u2026")
+        print("Waiting for you to approve it\u2026", flush=True)
         session = identity.finish_login(provider, started)
     except identity.IdentityError as error:
         raise UserError(str(error))

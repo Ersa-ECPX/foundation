@@ -3,7 +3,7 @@
 
 Run as root by foundation-default-apps.service at every start. It is a client of foundationd like any other: Apps.SetupRemote adds the
 Flathub source, Apps.Install installs each application system-wide. An entry `remote:id` is installed from the application source of that
-name instead (Apps.InstallFrom): the source is added first, by Apps.AddRemote, from its definition in /usr/lib/foundation/default-remotes.d/
+name instead (Apps.InstallFrom). Every source the image defines is added once, by Apps.AddRemote, from its definition in /usr/lib/foundation/default-remotes.d/
 (NAME.toml: name, title, url and key, the file with the source's public signing key beside it; the image pins the key, so what the website
 serves at boot is not trusted for it). Each source is handled on its own: one that is unreachable does not hold back the others. An entry
 can end in `?feature` (`ersa:dev.ersa.Dialer?bluetooth`): it is installed only on a computer that has that feature (Features.Get says
@@ -75,20 +75,21 @@ def load_remotes(directory, log=print):
 
 
 def load_state(path):
-    """{"offered": [ids offered so far], "repaired": [remotes whose signature settings were repaired]}"""
+    """{"offered": [ids offered so far], "repaired": [remotes whose signature settings were repaired],
+    "added": [application sources of the image that this computer has had]}"""
     try:
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
-        return {"offered": [str(i) for i in data.get("offered", [])], "repaired": [str(i) for i in data.get("repaired", [])]}
+        return {key: [str(i) for i in data.get(key, [])] for key in ("offered", "repaired", "added")}
     except (OSError, ValueError, AttributeError):
-        return {"offered": [], "repaired": []}
+        return {"offered": [], "repaired": [], "added": []}
 
 
 def save_state(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     temporary = path + ".tmp"
     with open(temporary, "w", encoding="utf-8") as handle:
-        json.dump({"offered": sorted(set(data["offered"])), "repaired": sorted(set(data["repaired"]))}, handle, indent=1)
+        json.dump({key: sorted(set(data[key])) for key in ("offered", "repaired", "added")}, handle, indent=1)
         handle.write("\n")
     os.replace(temporary, path)
 
@@ -105,6 +106,14 @@ def has_feature(call, feature, app, log):
     return state == "present"
 
 
+def add_source(call, wait, name, definition, log):
+    log(f"adding the application source {name}")
+    ok, message = wait(call(APPS, "AddRemote", "(ssss)", (name, definition["url"], definition["key"], definition["title"]))[0])
+    if not ok:
+        log(f"the application source {name} could not be added (no network yet?): {message}")
+    return ok
+
+
 def run(call, wait, state=STATE, log=print, remotes_dir=REMOTES):
     """call(interface, method, signature, args) -> reply tuple; wait(job path) -> (ok, message). Returns the exit code."""
     data = load_state(state)
@@ -119,6 +128,20 @@ def run(call, wait, state=STATE, log=print, remotes_dir=REMOTES):
             log("repaired the Flathub source's signature settings")
         else:
             log(f"the Flathub source could not be repaired: {message}")
+    # The image's own sources are there on every computer, whether or not an application comes from them yet. Each is added
+    # once, so one the person removed stays removed.
+    definitions = load_remotes(remotes_dir, log)
+    have = {r["name"] for r in remotes}
+    code = 0
+    for name, definition in definitions.items():
+        if name in data["added"]:
+            continue
+        if name in have or add_source(call, wait, name, definition, log):
+            have.add(name)
+            data["added"].append(name)
+            save_state(state, data)
+        else:
+            code = 1
     wanted = []
     for source, app, word, feature in entries_of(call(CONFIG, "Get", "(s)", ("apps.default_apps",))[0]):
         if APP_ID.match(app) and REMOTE_NAME.match(source) and (feature is None or FEATURE_NAME.match(feature)):
@@ -131,19 +154,16 @@ def run(call, wait, state=STATE, log=print, remotes_dir=REMOTES):
         todo = [(source, app) for source, app, feature in todo if feature is None or has_feature(call, feature, app, log)]
     if not todo:
         log("no default applications to install")
-        return 0
+        return code
     installed = {a["id"] for a in call(APPS, "ListInstalled", None, ())[0]}
     missing = [(source, app) for source, app in todo if app not in installed]
     offered += [app for _source, app in todo if app in installed]
     save_state(state, data)
     if not missing:
-        return 0
-    definitions = load_remotes(remotes_dir, log)
-    have = {r["name"] for r in remotes}
+        return code
     by_source = {}
     for source, app in missing:
         by_source.setdefault(source, []).append(app)
-    code = 0
     for source, apps in by_source.items():
         if source == FLATHUB:
             log("adding the application source")
@@ -160,10 +180,7 @@ def run(call, wait, state=STATE, log=print, remotes_dir=REMOTES):
                     # nothing to retry: no later start will find a definition that is not shipped, so this is not a failure to repeat
                     log(f"no application source named {source} is defined; not installing {', '.join(apps)}")
                     continue
-                log(f"adding the application source {source}")
-                ok, message = wait(call(APPS, "AddRemote", "(ssss)", (source, definition["url"], definition["key"], definition["title"]))[0])
-                if not ok:
-                    log(f"the application source {source} could not be added (no network yet?): {message}")
+                if not add_source(call, wait, source, definition, log):
                     code = 1
                     continue
             install = lambda app, source=source: call(APPS, "InstallFrom", "(ss)", (source, app))[0]  # noqa: E731

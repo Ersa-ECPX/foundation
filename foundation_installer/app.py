@@ -28,18 +28,56 @@ APP_ID = "org.ersa.Installer"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-CSS = b"""
+# The look of the first-run setup that follows: the same column, type, corners and Ersa's portfolio palette.
+CSS = """
+window { background-color: @ersa_bg; color: @ersa_text; font-family: "Inter", sans-serif; }
+headerbar { background: transparent; box-shadow: none; }
+button { border-radius: 8px; min-height: 40px; }
+button.circular, windowcontrols button { border-radius: 9999px; min-height: 24px; }
+entry, row, .card, list.boxed-list { border-radius: 8px; }
+list.boxed-list { background: none; box-shadow: none; }
+list.boxed-list > row { background-color: @ersa_block; border: none; border-radius: 8px; margin-bottom: 8px;
+                        min-height: 56px; box-shadow: none; }
+list.boxed-list > row.activatable:hover { background-color: @ersa_block_hover; }
+list.boxed-list > row:selected { background-color: #e9a34b; color: #1b2628; }
+.title-1, .greeting { font-family: "Inter Tight", "Inter", sans-serif; font-size: 48px; font-weight: 200; letter-spacing: -1px; }
+.subtitle-line, .title-3 { color: @ersa_muted; font-size: 16px; font-weight: 300; }
+.step { min-width: 48px; min-height: 4px; border-radius: 2px; background-color: @ersa_block_hover; }
+.step.done { background-color: #e9a34b; }
+.ersa-nav button { min-width: 112px; min-height: 46px; padding: 0 24px; font-size: 15px; font-weight: 500;
+                   border: 1px solid transparent; box-shadow: none; }
+.ersa-nav button:not(.suggested-action):not(.destructive-action) { background: transparent; border-color: @ersa_line; }
+.ersa-nav button:not(.suggested-action):not(.destructive-action):hover { background: @ersa_block; }
+button.scheme { min-width: 40px; min-height: 40px; padding: 0; }
+button:focus:focus-visible { outline: 2px solid alpha(@ersa_text, 0.6); outline-offset: -4px; }
+button.suggested-action:focus:focus-visible { outline-color: alpha(@accent_fg_color, 0.6); }
+entry:focus-within, row.entry:focus-within, list.boxed-list > row:focus:focus-visible { outline: 2px solid alpha(#e9a34b, 0.6); outline-offset: -2px; }
 .install-progress trough, .install-progress progress { min-height: 6px; border-radius: 3px; }
-.install-progress trough { min-height: 6px; }
-.install-progress progress { min-height: 6px; }
-.disk-card { padding: 18px 12px; border-radius: 12px; }
+flowbox { padding: 0; }
+flowboxchild { padding: 0; border-radius: 8px; background-color: @ersa_block; transition: background-color 180ms ease; }
+flowboxchild:hover { background-color: @ersa_block_hover; }
+flowboxchild:selected { background-color: #e9a34b; color: #1b2628; }
+.disk-card { padding: 20px; min-height: 144px; }
 .disk-card.unusable { opacity: 0.5; }
-flowboxchild { border-radius: 14px; transition: background-color 180ms ease; }
-.greeting { font-size: 64px; font-weight: 300; }
-.welcome-next { min-width: 56px; min-height: 56px; }
-.installer-footer > revealer > box { padding: 16px 32px 20px 32px; }
-flowboxchild:selected { background-color: alpha(@accent_bg_color, 0.25); outline: 2px solid @accent_bg_color; }
 """
+_COLORS = ("ersa_bg", "ersa_surface", "ersa_block", "ersa_block_hover", "ersa_text", "ersa_muted", "ersa_line", "accent_color")
+_SHARED = {"accent_bg_color": "#e9a34b", "accent_fg_color": "#1b2628"}
+
+
+def _palette(*values):
+    """The colour definitions of one variant, with libadwaita's own names mapped onto it."""
+    colors = dict(zip(_COLORS, values), **_SHARED)
+    colors.update(window_bg_color=colors["ersa_bg"], window_fg_color=colors["ersa_text"],
+                  view_bg_color=colors["ersa_block"], view_fg_color=colors["ersa_text"],
+                  card_bg_color=colors["ersa_block"], card_fg_color=colors["ersa_text"],
+                  dialog_bg_color=colors["ersa_surface"], popover_bg_color=colors["ersa_surface"])
+    return "".join(f"@define-color {name} {value};\n" for name, value in colors.items())
+
+
+DARK = _palette("#1b2628", "#243133", "#2b3839", "#354446", "#eef2ed", "#b9c9c4", "rgba(238,242,237,0.14)", "#f3b562")
+LIGHT = _palette("#eef2ed", "#ffffff", "#dde5e0", "#cbd9d4", "#1b2628", "#47585a", "rgba(27,38,40,0.16)", "#8a5610")
+STEPS = ("welcome", "language", "timezone", "disks", "encryption", "progress")
+SAME_STEP = {"review": "encryption", "done": "progress"}
 
 
 def _tween(widget, setter, start, end, duration=420, delay=0, easing=Adw.Easing.EASE_OUT_CUBIC, done=None):
@@ -77,7 +115,7 @@ class CheckMark(Gtk.Widget):
     __gtype_name__ = "ErsaCheckMark"
 
     def __init__(self, size=112):
-        super().__init__(halign=Gtk.Align.CENTER, width_request=size, height_request=size)
+        super().__init__(halign=Gtk.Align.START, width_request=size, height_request=size)
         self.progress = 0.0
 
     def set_progress(self, value):
@@ -92,7 +130,8 @@ class CheckMark(Gtk.Widget):
     def do_snapshot(self, snapshot):
         width, height = self.get_width(), self.get_height()
         centre_x, centre_y, radius = width / 2, height / 2, min(width, height) / 2 - 6
-        colour = Adw.StyleManager.get_default().get_accent_color_rgba()
+        colour = Gdk.RGBA()
+        colour.parse(_SHARED["accent_bg_color"])
         stroke = Gsk.Stroke.new(6.0)
         stroke.set_line_cap(Gsk.LineCap.ROUND)
         stroke.set_line_join(Gsk.LineJoin.ROUND)
@@ -127,7 +166,7 @@ class GreetingFlow(Gtk.Fixed):
     """The macOS-style welcome: a greeting drifts in from the left, rests, drifts out to the right, and the
     next language follows. Runs only while the widget is on screen."""
 
-    DRIFT = 150  # pixels travelled while fading in and out
+    DRIFT = 32  # pixels travelled while fading in and out
 
     def __init__(self, greetings):
         super().__init__(height_request=110, hexpand=True)
@@ -140,10 +179,10 @@ class GreetingFlow(Gtk.Fixed):
         self.connect("unmap", lambda _w: self.stop())
 
     def _place(self, offset):
-        """offset -1 (arriving, left), 0 (centred), +1 (leaving, right)."""
+        """offset -1 (arriving, left), 0 (at rest), +1 (leaving, right)."""
         natural = self.label.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        width = self.get_width() or 640
-        self.move(self.label, (width - natural) / 2 + offset * self.DRIFT, (self.get_height() - 80) / 2 or 10)
+        start = (self.get_width() or 640) - natural if self.get_direction() == Gtk.TextDirection.RTL else 0
+        self.move(self.label, start + offset * self.DRIFT, 16)
         self.label.set_opacity(max(0.0, 1.0 - abs(offset) ** 1.6))
 
     def start(self):
@@ -180,39 +219,45 @@ class GreetingFlow(Gtk.Fixed):
         self._arrive()
 
 
+def _gutter(*widgets):
+    """Keep a page's contents clear of its scrollbar."""
+    for widget in widgets:
+        widget.set_margin_start(16)
+        widget.set_margin_end(16)
+
+
 def _page(title, description, icon, *widgets, visual=None):
-    """A centred status page: an icon (or `visual`), the title, the description and extra widgets. The
-    parts are exposed as .parts so the window can reveal them one by one."""
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, vexpand=True,
-                  halign=Gtk.Align.CENTER, margin_start=32, margin_end=32)
-    mark = visual or Gtk.Image(icon_name=icon, pixel_size=96, css_classes=["dim-label"], margin_bottom=12)
-    heading = Gtk.Label(label=title, wrap=True, justify=Gtk.Justification.CENTER, css_classes=["title-1"])
-    text = Gtk.Label(label=description, wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=60)
+    """A status page: an icon (or `visual`), the title, the description and extra widgets, all on the left
+    edge. The parts are exposed as .parts so the window can reveal them one by one."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, vexpand=True)
+    mark = visual or Gtk.Image(icon_name=icon, pixel_size=64, halign=Gtk.Align.START, css_classes=["dim-label"])
+    heading = Gtk.Label(label=title, wrap=True, xalign=0, css_classes=["title-1"])
+    text = Gtk.Label(label=description, wrap=True, xalign=0, css_classes=["subtitle-line"])
     parts = [mark, heading, text]
     for widget in widgets:
         parts.append(widget)
     for part in parts:
         box.append(part)
+    _gutter(box)
     box.parts, box.mark, box.heading, box.text = parts, mark, heading, text
     return box
 
 
 def _button(label, handler, style=None):
-    button = Gtk.Button(label=label, halign=Gtk.Align.CENTER)
+    button = Gtk.Button(label=label, halign=Gtk.Align.START)
     if style:
         button.add_css_class(style)
-    button.add_css_class("pill")
     button.connect("clicked", lambda _b: handler())
     return button
 
 
 class InstallerWindow(Adw.ApplicationWindow):
-    """One centred page at a time with Go Back and Continue at the bottom right."""
+    """One column in the middle: step marks, the page, then Go Back on the left and Continue on the right."""
 
-    FOOTER_PAGES = ("language", "timezone", "disks", "encryption", "review", "done")   # the welcome page has its own round button
+    FOOTER_PAGES = ("welcome", "language", "timezone", "disks", "encryption", "review", "done")
 
     def __init__(self, app, backend):
-        super().__init__(application=app, title=_("Install {product}").format(product=model.PRODUCT), default_width=880, default_height=600)
+        super().__init__(application=app, title=_("Install {product}").format(product=model.PRODUCT), default_width=928, default_height=720)
         self.backend = backend
         self.disks, self.selected, self.plan, self.installing = [], None, None, False
         self.version, self.started_at = "", 0.0
@@ -221,34 +266,50 @@ class InstallerWindow(Adw.ApplicationWindow):
         self.timezone_chosen = False          # true once the person picked a zone: detection never overrides it
         self.encrypt, self.tpm, self.passphrase, self.passphrase_again, self.recovery_key = True, False, "", "", ""   # encryption is the default
         self._back_target, self._next_handler = None, None
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_display(self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        style = Adw.StyleManager.get_default()
+        style.set_color_scheme(Adw.ColorScheme.FORCE_DARK)        # dark unless asked otherwise, like the setup
+        self._provider = Gtk.CssProvider()
+        self._paint()
+        style.connect("notify::dark", lambda *_: self._paint())
+        Gtk.StyleContext.add_provider_for_display(self.get_display(), self._provider,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True, hexpand=True)
         view = Adw.ToolbarView()
-        header = Adw.HeaderBar(show_title=False)
-        header.add_css_class("flat")
-        view.add_top_bar(header)
-        view.set_content(self.stack)
-        self.footer = Gtk.ActionBar()
-        self.footer.add_css_class("installer-footer")
+        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        # As tall as the window, so the marks and buttons never move; only the page between them scrolls.
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=8, margin_bottom=32,
+                         margin_start=16, margin_end=16)
+        top = Gtk.Box(spacing=8, margin_start=16, margin_end=16)
+        marks = Gtk.Box(spacing=8, hexpand=True, valign=Gtk.Align.CENTER)
+        self.step_marks = [Gtk.Box(css_classes=["step"]) for _step in STEPS]
+        for mark in self.step_marks:
+            marks.append(mark)
+        self.marks = marks
+        self.scheme_btn = Gtk.Button(css_classes=["flat", "scheme"])
+        self.scheme_btn.connect("clicked", lambda _b: style.set_color_scheme(
+            Adw.ColorScheme.FORCE_LIGHT if style.get_dark() else Adw.ColorScheme.FORCE_DARK))
+        top.append(marks)
+        top.append(self.scheme_btn)
+        column.append(top)
+        column.append(Gtk.ScrolledWindow(child=self.stack, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.footer = Gtk.Box(spacing=8, margin_start=16, margin_end=16, css_classes=["ersa-nav"])
         self.back_btn = Gtk.Button(label=_("Go Back"))
         self.back_btn.connect("clicked", lambda _b: self._back())
         self.next_btn = Gtk.Button(label=_("Continue"))
         self.next_btn.add_css_class("suggested-action")
         self.next_btn.connect("clicked", lambda _b: self._next())
         self.refresh_btn = Gtk.Button(label=_("Refresh Disks"), visible=False)
-        self.refresh_btn.add_css_class("flat")
         self.refresh_btn.connect("clicked", lambda _b: self._load_disks())
-        self.footer.pack_start(self.back_btn)
+        self.footer.append(self.back_btn)
         self.customize_btn = Gtk.Button(label=_("Customize…"), visible=False, sensitive=False)
-        self.customize_btn.add_css_class("flat")
         self.customize_btn.connect("clicked", lambda _b: self._go_review(review=True))
-        self.footer.pack_start(self.refresh_btn)
-        self.footer.pack_start(self.customize_btn)
-        self.footer.pack_end(self.next_btn)
-        view.add_bottom_bar(self.footer)
+        self.footer.append(self.refresh_btn)
+        self.footer.append(self.customize_btn)
+        self.footer.append(Gtk.Box(hexpand=True))
+        self.footer.append(self.next_btn)
+        column.append(self.footer)
+        view.set_content(Adw.Clamp(maximum_size=912, tightening_threshold=912, child=column))
         self.set_content(view)
         self.connect("close-request", lambda _w: self.installing)  # never close in the middle of a write
         self._build_welcome()
@@ -258,8 +319,20 @@ class InstallerWindow(Adw.ApplicationWindow):
         self._build_encryption()
         self._build_review()
         self._build_progress()
+        self._set_scheme_button()
         self.show("loading")
         self._probe()
+
+    def _paint(self):
+        dark = Adw.StyleManager.get_default().get_dark()
+        self._provider.load_from_data(((DARK if dark else LIGHT) + CSS).encode())
+        if hasattr(self, "scheme_btn"):
+            self._set_scheme_button()
+
+    def _set_scheme_button(self):
+        dark = Adw.StyleManager.get_default().get_dark()
+        self.scheme_btn.set_icon_name("weather-clear-symbolic" if dark else "weather-clear-night-symbolic")
+        self.scheme_btn.set_tooltip_text(_("Switch between light and dark"))
 
     # -- navigation ----------------------------------------------------------------------------
 
@@ -279,8 +352,13 @@ class InstallerWindow(Adw.ApplicationWindow):
         parts = getattr(page, "parts", None) or _children(page)
         _reveal([part for part in parts if not isinstance(part, GreetingFlow)])
         self.footer.set_visible(name in self.FOOTER_PAGES)
+        step = SAME_STEP.get(name, name)
+        self.marks.set_opacity(1 if step in STEPS else 0)
+        if step in STEPS:
+            for index, mark in enumerate(self.step_marks):
+                (mark.add_css_class if index <= STEPS.index(step) else mark.remove_css_class)("done")
         if name == "welcome":
-            self.set_default_widget(self.welcome_next)       # Enter continues
+            self.set_default_widget(self.next_btn)           # Enter continues
         self.refresh_btn.set_visible(name == "disks")
         self.customize_btn.set_visible(name == "disks")
 
@@ -308,22 +386,15 @@ class InstallerWindow(Adw.ApplicationWindow):
         spinner = Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, width_request=32, height_request=32)
         self.stack.add_named(_page(model.PRODUCT, _("Starting…"), "system-software-install-symbolic", spinner),
                              "loading")
-        self.logo = Gtk.Image(pixel_size=96, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.logo = Gtk.Image(pixel_size=64, halign=Gtk.Align.START)
         self.greeting = GreetingFlow(model.GREETINGS)
-        self.welcome_title = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, css_classes=["title-3"])
-        self.welcome_body = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=60,
-                                      css_classes=["dim-label"])
-        self.welcome_next = Gtk.Button(halign=Gtk.Align.CENTER, margin_top=18, tooltip_text=_("Continue"),
-                                       css_classes=["circular", "suggested-action", "welcome-next"])
-        arrow = Gdk.Texture.new_from_filename(os.path.join(HERE, "arrow-next.svg"))
-        self.welcome_next.set_child(Gtk.Image(paintable=arrow, pixel_size=30))
-        self.welcome_next.update_property([Gtk.AccessibleProperty.LABEL], [_("Continue")])
-        self.welcome_next.connect("clicked", lambda _b: self._next())
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.CENTER, vexpand=True,
-                       margin_start=32, margin_end=32)
-        page.parts = [self.logo, self.greeting, self.welcome_title, self.welcome_body, self.welcome_next]
+        self.welcome_title = Gtk.Label(wrap=True, xalign=0, css_classes=["title-3"])
+        self.welcome_body = Gtk.Label(wrap=True, xalign=0, css_classes=["dim-label"])
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, vexpand=True)
+        page.parts = [self.logo, self.greeting, self.welcome_title, self.welcome_body]
         for part in page.parts:
             page.append(part)
+        _gutter(page)
         self.stack.add_named(page, "welcome")
         self._set_logo()
         Adw.StyleManager.get_default().connect("notify::dark", lambda *_: self._set_logo())
@@ -333,24 +404,20 @@ class InstallerWindow(Adw.ApplicationWindow):
         self.logo.set_from_paintable(Gdk.Texture.new_from_filename(os.path.join(HERE, name)))
 
     def _heading(self, title_text, hint):
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=24, margin_bottom=12,
-                        margin_start=32, margin_end=32)
-        title = Gtk.Label(label=title_text, xalign=0.5, wrap=True, justify=Gtk.Justification.CENTER)
-        title.add_css_class("title-1")
-        title.set_halign(Gtk.Align.CENTER)
-        hint_label = Gtk.Label(label=hint, xalign=0.5, wrap=True, justify=Gtk.Justification.CENTER)
-        hint_label.add_css_class("dim-label")
-        outer.append(title)
-        outer.append(hint_label)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        for text, style in ((title_text, "title-1"), (hint, "subtitle-line")):
+            label = Gtk.Label(label=text, xalign=0, wrap=True, css_classes=[style])
+            _gutter(label)
+            outer.append(label)
         return outer
 
     def _chooser(self, title, hint, items, current, on_pick):
         """A page with a search box and a list; items are (name, detail, value)."""
         outer = self._heading(title, hint)
-        search = Gtk.SearchEntry(placeholder_text=_("Search"), halign=Gtk.Align.CENTER, width_request=360)
+        search = Gtk.SearchEntry(placeholder_text=_("Search"))
+        _gutter(search)
         outer.append(search)
-        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, margin_top=6, margin_bottom=6,
-                              margin_start=6, margin_end=6, width_request=480, halign=Gtk.Align.CENTER)
+        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, valign=Gtk.Align.START)
         listbox.add_css_class("boxed-list")
         rows = []
         for name, detail, value in items:
@@ -364,6 +431,7 @@ class InstallerWindow(Adw.ApplicationWindow):
         search.connect("search-changed", lambda _e: listbox.invalidate_filter())
         listbox.connect("row-selected", lambda _l, row: on_pick(row.value) if row is not None else None)
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        _gutter(listbox)
         scroll.set_child(listbox)
         outer.append(scroll)
         return outer, listbox, rows
@@ -404,8 +472,7 @@ class InstallerWindow(Adw.ApplicationWindow):
         self.refresh_btn.set_label(_("Refresh Disks"))
         self.customize_btn.set_label(_("Customize…"))
         self._set_welcome_text()
-        self.welcome_next.set_tooltip_text(_("Continue"))
-        self.welcome_next.update_property([Gtk.AccessibleProperty.LABEL], [_("Continue")])
+        self._set_scheme_button()
         if current == "language":
             self._nav(back=self._go_welcome, handler=self._go_timezone)
         self.show(current)
@@ -418,7 +485,8 @@ class InstallerWindow(Adw.ApplicationWindow):
         outer, self.timezone_list, self.timezone_rows = self._chooser(
             _("Select your time zone"), _("This sets the clock of the installed system."), items, self.timezone,
             self._pick_timezone)
-        self.timezone_note = Gtk.Label(label="", xalign=0.5, css_classes=["dim-label"], visible=False)
+        self.timezone_note = Gtk.Label(label="", xalign=0, css_classes=["dim-label"], visible=False)
+        _gutter(self.timezone_note)
         outer.insert_child_after(self.timezone_note, outer.get_first_child().get_next_sibling())
         self.stack.add_named(outer, "timezone")
         threading.Thread(target=self._detect_timezone, daemon=True).start()
@@ -457,14 +525,16 @@ class InstallerWindow(Adw.ApplicationWindow):
     def _build_disks(self):
         outer = self._heading(_("Select the disk where you want to install"),
                               _("{product} is installed on the whole disk. Nothing is changed until you confirm.").format(product=model.PRODUCT))
-        self.flow = Gtk.FlowBox(margin_top=12, margin_bottom=12, margin_start=12, margin_end=12,selection_mode=Gtk.SelectionMode.SINGLE, max_children_per_line=4,
-                                min_children_per_line=2, homogeneous=True, halign=Gtk.Align.CENTER, row_spacing=12, column_spacing=12,
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.SINGLE, max_children_per_line=3,
+                                min_children_per_line=2, homogeneous=True, row_spacing=8, column_spacing=8,
                                 valign=Gtk.Align.START)
         self.flow.connect("selected-children-changed", lambda _f: self._picked())
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        _gutter(self.flow)
         scroll.set_child(self.flow)
         outer.append(scroll)
-        self.disks_empty = Gtk.Label(label=_("No disks were found."), visible=False)
+        self.disks_empty = Gtk.Label(label=_("No disks were found."), xalign=0, visible=False)
+        _gutter(self.disks_empty)
         outer.append(self.disks_empty)
         self.stack.add_named(outer, "disks")
 
@@ -491,7 +561,8 @@ class InstallerWindow(Adw.ApplicationWindow):
         for widget in (group, self.encryption_note, self.pass_group, self.pass_hint):
             box.append(widget)
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        scroll.set_child(Adw.Clamp(maximum_size=520, child=box))
+        _gutter(box)
+        scroll.set_child(box)
         outer.append(scroll)
         self.stack.add_named(outer, "encryption")
         self._encryption_view()
@@ -535,24 +606,27 @@ class InstallerWindow(Adw.ApplicationWindow):
     def _build_review(self):
         outer = self._heading(_("Ready to install"), _("Review what will happen."))
         self.review_banner = Adw.Banner(revealed=True)
+        _gutter(self.review_banner)
         outer.append(self.review_banner)
         self.problem_label = Gtk.Label(xalign=0, wrap=True, visible=False)
         self.problem_label.add_css_class("error")
+        _gutter(self.problem_label)
         outer.append(self.problem_label)
         self.partition_group = Adw.PreferencesGroup(title=_("What will be installed"))
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        _gutter(self.partition_group)
         scroll.set_child(self.partition_group)
         outer.append(scroll)
         self._partition_rows = []
         self.stack.add_named(outer, "review")
 
     def _build_progress(self):
-        self.progress_bar = Gtk.ProgressBar(width_request=420)
+        self.progress_bar = Gtk.ProgressBar()
         self.progress_bar.add_css_class("install-progress")
-        self.progress_step = Gtk.Label(label=_("Preparing…"))
-        self.progress_left = Gtk.Label(label="")
+        self.progress_step = Gtk.Label(label=_("Preparing…"), xalign=0)
+        self.progress_left = Gtk.Label(label="", xalign=0)
         self.progress_left.add_css_class("dim-label")
-        self.progress_icon = Gtk.Image(icon_name="drive-harddisk-symbolic", pixel_size=96, margin_bottom=12,
+        self.progress_icon = Gtk.Image(icon_name="drive-harddisk-symbolic", pixel_size=64, halign=Gtk.Align.START,
                                        css_classes=["dim-label"])
         self._breath = self._bar_anim = None
         self.stack.add_named(_page(_("Installing {product}").format(product=model.PRODUCT), _("Do not turn off the computer or remove the disk."),
@@ -648,21 +722,21 @@ class InstallerWindow(Adw.ApplicationWindow):
         self.backend.call("Deploy", "ListDisks", None, None, got)
 
     def _disk_card(self, disk):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.add_css_class("disk-card")
         if not disk["usable"]:
             box.add_css_class("unusable")
         icon = Gtk.Image(icon_name="media-removable-symbolic" if disk.get("removable") else "drive-harddisk-symbolic",
-                         pixel_size=96)
-        name = Gtk.Label(label=model.disk_title(disk), wrap=True, justify=Gtk.Justification.CENTER)
+                         pixel_size=48, halign=Gtk.Align.START,
+                         margin_bottom=12)
+        name = Gtk.Label(label=model.disk_title(disk), wrap=True, xalign=0)
         name.add_css_class("heading")
-        detail = Gtk.Label(label=f"{model.human_size(disk['size'])} · {disk['path']}", wrap=True,
-                           justify=Gtk.Justification.CENTER)
+        detail = Gtk.Label(label=f"{model.human_size(disk['size'])} · {disk['path']}", wrap=True, xalign=0)
         detail.add_css_class("dim-label")
         for widget in (icon, name, detail):
             box.append(widget)
         if not disk["usable"]:
-            reason = Gtk.Label(label=disk.get("reason") or _("cannot be used"), wrap=True, justify=Gtk.Justification.CENTER)
+            reason = Gtk.Label(label=disk.get("reason") or _("cannot be used"), wrap=True, xalign=0)
             reason.add_css_class("caption")
             box.append(reason)
         return box
@@ -672,7 +746,7 @@ class InstallerWindow(Adw.ApplicationWindow):
         self.selected = None
         self.next_btn.set_sensitive(False)
         self.flow.remove_all()
-        self.flow.set_max_children_per_line(max(2, min(4, len(self.disks))))
+        self.flow.set_max_children_per_line(3)
         for disk in self.disks:
             self.flow.append(self._disk_card(disk))
             self.flow.get_child_at_index(self.flow.get_last_child().get_index()).set_sensitive(disk["usable"])
@@ -810,14 +884,14 @@ class InstallerWindow(Adw.ApplicationWindow):
         check = CheckMark()
         extra = []
         if self.encrypt and self.recovery_key:
-            key = Gtk.Label(label=self.recovery_key, selectable=True, wrap=True, justify=Gtk.Justification.CENTER,
-                            max_width_chars=40, css_classes=["monospace", "title-4"])
+            key = Gtk.Label(label=self.recovery_key, selectable=True, wrap=True, xalign=0,
+                            css_classes=["monospace", "title-4"])
             warning = Gtk.Label(label=_("Write this key down and keep it somewhere safe, away from this computer. It is the only way to unlock "
                                         "your data if the security chip or your passphrase cannot."),
-                                wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=60, css_classes=["dim-label"])
-            saved = Gtk.CheckButton(label=_("I have saved my recovery key"), halign=Gtk.Align.CENTER)
+                                wrap=True, xalign=0, css_classes=["dim-label"])
+            saved = Gtk.CheckButton(label=_("I have saved my recovery key"), halign=Gtk.Align.START)
             saved.connect("toggled", lambda button: self.next_btn.set_sensitive(button.get_active()))
-            extra = [Gtk.Label(label=_("Your recovery key"), css_classes=["heading"]), key, warning, saved]
+            extra = [Gtk.Label(label=_("Your recovery key"), css_classes=["heading"], xalign=0), key, warning, saved]
         self._replace("done", _page(_("Installation complete"),
                                     _("Remove the installation medium, then restart to start the new system."),
                                     None, *extra, visual=check))
@@ -828,7 +902,7 @@ class InstallerWindow(Adw.ApplicationWindow):
     def _show_failure(self, message, job_path):
         details = Gtk.Label(label="", xalign=0, wrap=True, selectable=True, visible=False)
         details.add_css_class("monospace")
-        toggle = Gtk.Button(label=_("Show Details"), halign=Gtk.Align.CENTER, visible=job_path is not None)
+        toggle = Gtk.Button(label=_("Show Details"), halign=Gtk.Align.START, visible=job_path is not None)
 
         def reveal(_b):
             details.set_visible(not details.get_visible())
@@ -872,6 +946,8 @@ class InstallerApp(Adw.Application):
                 backend = None
                 message = error.message
             self.window = InstallerWindow(self, backend) if backend else None
+            if self.window is not None:
+                self.window.maximize()                  # the column sits in the middle of the screen
             if self.window is None:
                 dialog = Adw.AlertDialog(heading=_("The installer cannot start"), body=message)
                 dialog.add_response("quit", _("Quit"))

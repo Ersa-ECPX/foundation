@@ -161,8 +161,8 @@ class DefaultSources(unittest.TestCase):
         self.define()
         fake = Fake(setting=f"ersa:{DIALER}")
         self.assertEqual(self.run_it(fake), 0)
-        self.assertEqual(fake.methods(), ["ListRemotes", "Get", "ListInstalled", "AddRemote", "InstallFrom"])
-        self.assertEqual(fake.calls[3], ("AddRemote", ("ersa", "https://example.test/repo/", KEY, "Ersa apps")))
+        self.assertEqual(fake.methods(), ["ListRemotes", "AddRemote", "Get", "ListInstalled", "InstallFrom"])
+        self.assertEqual(fake.calls[1], ("AddRemote", ("ersa", "https://example.test/repo/", KEY, "Ersa apps")))
         self.assertEqual(fake.calls[4], ("InstallFrom", ("ersa", DIALER)))
         self.assertEqual(self.offered(), [DIALER])
 
@@ -228,7 +228,7 @@ class DefaultSources(unittest.TestCase):
         fake = Fake(setting=f"ersa:{DIALER}?bluetooth", features={"bluetooth": "absent"})
         self.assertEqual(self.run_it(fake), 0)                      # not a failure: nothing to retry in ten minutes
         self.assertNotIn("InstallFrom", fake.methods())
-        self.assertNotIn("AddRemote", fake.methods())                # the source is not even added for it
+        self.assertNotIn("InstallFrom", fake.methods())              # the source is there, the app is not installed
         self.assertEqual(self.offered(), [])
         later = Fake(setting=f"ersa:{DIALER}?bluetooth", features={"bluetooth": "present"})   # a dongle was plugged in
         self.assertEqual(self.run_it(later), 0)
@@ -257,6 +257,15 @@ class DefaultSources(unittest.TestCase):
         fake = Fake(setting=f"{DIALER}? {DIALER}?Bad-Name ersa:{DIALER}?a?b", features={})
         self.assertEqual(self.run_it(fake), 0)
         self.assertEqual(fake.methods(), ["ListRemotes", "Get"])
+
+    def test_a_defined_source_is_added_even_when_nothing_comes_from_it_and_only_once(self):
+        self.define()
+        fake = Fake(installed=[BAZAAR])
+        self.assertEqual(self.run_it(fake), 0)
+        self.assertEqual(fake.methods().count("AddRemote"), 1)
+        again = Fake(installed=[BAZAAR])                # the person may have removed it: not added again
+        self.run_it(again)
+        self.assertNotIn("AddRemote", again.methods())
 
     def test_definitions_are_read_and_a_broken_one_is_skipped_with_a_message(self):
         self.define()
